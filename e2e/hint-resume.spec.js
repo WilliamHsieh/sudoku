@@ -28,7 +28,8 @@ for (const mobile of [false, true]) {
         for (let n = 0; n < stage; n++) await (mobile ? tapHintBody : clickHintBody)(page, 0.52);
         const title = await page.locator("#hint-panel .hint-body").innerText();
         await page.locator("#time-control").click();
-        await expect(page.locator("#hint-panel")).toHaveCount(0);
+        await expect(page.locator("#hint-panel")).toHaveAttribute("inert", "");
+        await expect(page.locator("#hint-panel")).toHaveAttribute("aria-hidden", "true");
         await page.locator("#resume").click();
         await expectHintStage(page.locator("#hint-panel"), stage + 1);
         await expect(page.locator("#hint-panel .hint-body")).toHaveText(title);

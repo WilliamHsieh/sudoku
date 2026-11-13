@@ -4,8 +4,8 @@
   import { supplementalCoordinates, tokenizeCoordinates } from "./coordinate-text.js";
   import { conclusionRationale } from "./conclusion.js";
   import { createHintStoryGesture } from "./story-navigation.js";
-  /** @type {{session: ReturnType<typeof import('./session.svelte.js').createHintSession>, onclose: () => void, oncoordinate: (cell: number) => void, docked: boolean}} */
-  let { session, onclose, oncoordinate, docked } = $props();
+  /** @type {{session: ReturnType<typeof import('./session.svelte.js').createHintSession>, onclose: () => void, oncoordinate: (cell: number) => void, docked: boolean, paused?: boolean}} */
+  let { session, onclose, oncoordinate, docked, paused = false } = $props();
   let body = $state(/** @type {HTMLDivElement | undefined} */ (undefined));
   let previousButton = $state(/** @type {HTMLButtonElement | undefined} */ (undefined));
   let nextButton = $state(/** @type {HTMLButtonElement | undefined} */ (undefined));
@@ -62,6 +62,7 @@
       time: event.timeStamp,
       stage: session.stage,
       allowed:
+        !paused &&
         !!step &&
         event.isPrimary &&
         event.button === 0 &&
@@ -98,6 +99,10 @@
       }
     }
   }
+  $effect(() => {
+    // Pause cancels a pending tap without resetting the reader's scroll position.
+    if (paused) storyGesture.cancel();
+  });
   $effect(() => {
     session.stage;
     session.status;
@@ -136,6 +141,9 @@
   id="hint-panel"
   class="hint-panel"
   class:docked
+  class:paused
+  inert={paused}
+  aria-hidden={paused ? "true" : undefined}
   aria-label="提示"
   aria-busy={session.status === "searching"}
 >
@@ -250,6 +258,13 @@
 </aside>
 
 <style>
+  /* Keep the layout mounted. Mask immediately while the timer is stopped. */
+  .paused > * {
+    filter: blur(8px);
+    opacity: 0.25;
+    pointer-events: none;
+    user-select: none;
+  }
   .hint-panel {
     --hint-padding: 20px;
     --hint-footer-gap: 18px;
