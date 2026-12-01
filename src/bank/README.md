@@ -110,6 +110,8 @@ The model rebuilds in attempt-start order. Each distinct board contributes at mo
 
 Medium can also explore one next-present rating from its own light completions: at least four independent Medium completes with explicit `light` feedback among the last five neighborhood attempts. Those completions must have been inside Medium when admitted and remain inside the current band. The target and evidence must stay within the ±3-tenths neighborhood; two struggle reports block the signal. Both Medium paths consume the same window after each adjustment. This exploration reuses the existing 待校準 constants and does not certify the unseen rating as familiar.
 
+Medium and Hard selections can each step down when at least four of the last five resolved first attempts in that mode are explicit give-ups or answer views. Hinted completions fill a sample without counting toward either threshold. Pauses, closes, and replays stay outside the window. A down step moves the band edges down one present rating bucket, with a floor of 10 tenths and the lowest available bucket if the catalog has no 10. A fresh window with at least four independent completes in the lowered band and fewer than two struggle reports restores one previous band. Each step consumes its window, and regular Medium/Hard promotion resumes with fresh evidence after recovery.
+
 Easy expansion needs repeated independent Medium completes with explicit `light` feedback, within a Medium range that was already available for those attempts. The initial provisional Medium range can supply that evidence. Easy-only wins can strengthen familiarity in place, but never expand a ceiling. One Easy explicit give-up narrows the next range while retaining the stable model. One outlier, hints, replays, or unresolved attempts cannot supply four independent successes.
 
 Evidence uses saved rating snapshots. When the current catalog contains the same board with a different rating, that attempt is excluded from ability evidence; its saved board and rating remain intact. Removed boards may still supply historical evidence at their saved rating if that rating exists in the current catalog. Unrated legacy/custom records cannot qualify. Seen-board filtering always uses exact digits, across catalog versions. V1 does **not** dedupe rotations, reflections, or digit permutations and makes no isomorphism claim.
@@ -300,12 +302,13 @@ All rule values live in `calibration.js`. The three unlock values below are sign
 | `unlockInitialLevels`          | 3 initially open levels; signed off by William 2026-11-11                                                                  |
 | `unlockRequiredHintFreeSolves` | 10 independent first solves without a star-key hint at the frontier; signed off by William 2026-11-11                      |
 | `unlockMaxLevel`               | 8 maximum open level; signed off by William 2026-11-11                                                                     |
-| `promotionWindow`              | Most recent 5 neighborhood attempts                                                                                        |
-| `minimumSamples`               | 5 attempts before expansion                                                                                                |
-| `independentRequired`          | At least 4 independent completes in that window                                                                            |
+| `promotionWindow`              | Latest 5 neighborhood attempts for promotion, or 5 resolved first attempts in the selected mode for adjustment             |
+| `minimumSamples`               | 5 attempts before adjustment                                                                                               |
+| `independentRequired`          | 4 independent completes for promotion or recovery, or 4 give-ups or answer views for lowering                              |
 | `repeatedStruggle`             | 2 struggle reports block the candidate signal                                                                              |
 | `neighborhoodTenths`           | ±3 tenths, using only present ratings                                                                                      |
-| `stepsPerAdjustment`           | 1 next-present-rating step per adjustment, within the neighborhood                                                         |
+| `stepsPerAdjustment`           | 1 present rating step per adjustment; regular promotion stays within the neighborhood                                      |
+| `coldStartRatings.easy`        | 10 tenths, the floor for Medium and Hard lowering                                                                          |
 | `familiarityLightRequired`     | 4 independent `light` completes for familiarity/Easy promotion; promotion must be from Medium                              |
 | `NO_FEEDBACK_POLICY`           | Ignore absent feedback; do not infer any feeling                                                                           |
 | `maxPerLevel`                  | 500, configurable with `--max-per-level`; stratify by in-level rating                                                      |
@@ -344,10 +347,10 @@ does not reset the anchor. Explicit level and experience overrides still work. O
 still limit regular recommendations, and conservative fallback only goes down in rating.
 
 The Daily selector uses the same starting bands. It chooses an available rating bucket, then
-a board within that bucket, with a seed based on calendar date and mode. A sparse catalog
-can fall back to the nearest lower rating, or to its lowest rating if there is none below.
-A date is reproducible within a catalog snapshot, and can select a different board if the
-catalog changes.
+a board within that bucket, with a seed based on calendar date and mode. Player attempt history
+does not enter this selection. A sparse catalog can fall back to the nearest lower rating, or
+to its lowest rating if there is none below. A date is reproducible within a catalog snapshot,
+and can select a different board if the catalog changes.
 
 Manual L1–L8 uses one order per catalog version and level, shared by every player. Boards
 sort by the rank of their raw rating bucket plus the difference of two seeded uniform draws.

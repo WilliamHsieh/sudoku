@@ -66,14 +66,28 @@ export function firstAttempts(records, playerId) {
 function independent(attempt) {
   return attempt.outcome === "independent_complete" && !attempt.hintUsed && !attempt.answerRevealed;
 }
+/** @param {import('./types.js').Attempt} attempt */
+function stuck(attempt) {
+  return attempt.outcome === "gave_up" || attempt.outcome === "viewed_answer";
+}
+/** @param {import('./types.js').Attempt[]} recent @param {(attempt: import('./types.js').Attempt) => boolean} qualifies @param {number} [required] */
+function hasWindowProof(recent, qualifies, required = C.independentRequired) {
+  return recent.length >= C.minimumSamples && recent.filter(qualifies).length >= required;
+}
+/** @param {import('./types.js').Attempt[]} recent */
+function allowsPromotion(recent) {
+  return recent.filter((a) => a.feedback === "struggle").length < C.repeatedStruggle;
+}
 /** Conservative sequential rules, using only present ratings for every expansion.
  * Time is intentionally unused, so speeds under different assistance are never compared.
- * @param {{catalog: import('./types.js').Catalog, records?: import('./types.js').Attempt[], playerId: string, coldStart?: import('./types.js').ColdStart}} input */
+ * Pass a selection mode to apply its own downshift and recovery history.
+ * @param {{catalog: import('./types.js').Catalog, records?: import('./types.js').Attempt[], playerId: string, coldStart?: import('./types.js').ColdStart, mode?: import('./types.js').Mode}} input */
 export function deriveAbility({
   catalog,
   records = [],
   playerId,
   coldStart = { kind: "level", level: 1 },
+  mode,
 }) {
   const bands = initialRatingBands(setColdStart(coldStart));
   const index = catalogIndex(catalog);
@@ -93,6 +107,21 @@ export function deriveAbility({
   const easyWindow = new Map();
   /** @type {{code: string, ratingTenths: number, attemptIds: string[]}[]} */
   const promotions = [];
+  const adaptiveMode = mode === "medium" || mode === "hard" ? mode : null;
+  /** @type {import('./types.js').Attempt[]} */
+  const modeWindow = [];
+  /** @type {{min: number, max: number}[]} */
+  const previousBands = [];
+  /** Move each edge one available bucket down. The lowest bucket may sit above the floor.
+   * @param {{min: number, max: number}} band */
+  const lowerBand = (band) => {
+    const upperBucket = ratings.findLastIndex((rating) => rating <= band.max);
+    if (upperBucket < 0) return band;
+    const lowerBucket = ratings.findLastIndex((rating) => rating < band.min);
+    const min = ratings[lowerBucket + 1 - C.stepsPerAdjustment] ?? C.coldStartRatings.easy;
+    const max = ratings[Math.max(0, upperBucket - C.stepsPerAdjustment)];
+    return min < band.min || max < band.max ? { min, max } : band;
+  };
   /** Use bounded offsets rather than incrementing rating values: valid L8 ratings
    * can reach Number.MAX_SAFE_INTEGER, where adding one can stop making progress.
    * @param {number} center */
@@ -111,7 +140,12 @@ export function deriveAbility({
   /** @param {Map<number, import('./types.js').Attempt[]>} window @param {number} target @param {'easy'|'medium'|'medium_explore'} destination */
   const stable = (window, target, destination) => {
     const recent = window.get(target) ?? [];
-    const wins = recent.filter(
+    const required =
+      destination === "easy"
+        ? Math.max(C.independentRequired, C.familiarityLightRequired)
+        : C.independentRequired;
+    const proven = hasWindowProof(
+      recent,
       (a) =>
         independent(a) &&
         (destination === "medium"
@@ -121,24 +155,50 @@ export function deriveAbility({
         // Promotion from Hard or into Easy still needs evidence at/above the target.
         (destination === "medium_explore"
           ? a.puzzle.ratingTenths >= bands.medium.min && a.puzzle.ratingTenths <= bands.medium.max
-          : a.puzzle.ratingTenths >= target)
+          : a.puzzle.ratingTenths >= target),
+      required
     );
-    return recent.length >= C.minimumSamples &&
-      wins.length >=
-        (destination === "easy"
-          ? Math.max(C.independentRequired, C.familiarityLightRequired)
-          : C.independentRequired) &&
-      recent.filter((a) => a.feedback === "struggle").length < C.repeatedStruggle
-      ? recent
-      : null;
+    return proven && allowsPromotion(recent) ? recent : null;
   };
   for (const attempt of history) {
+    const recovering = previousBands.length > 0;
+    let adjusted = false;
+    if (adaptiveMode && attempt.mode === adaptiveMode && isTerminal(attempt)) {
+      modeWindow.push(attempt);
+      if (modeWindow.length > C.promotionWindow) modeWindow.shift();
+      const band = bands[adaptiveMode];
+      if (hasWindowProof(modeWindow, stuck)) {
+        const lower = lowerBand(band);
+        if (lower !== band) {
+          previousBands.push(band);
+          bands[adaptiveMode] = lower;
+        }
+      } else if (
+        recovering &&
+        hasWindowProof(
+          modeWindow,
+          (a) =>
+            independent(a) && a.puzzle.ratingTenths >= band.min && a.puzzle.ratingTenths <= band.max
+        ) &&
+        allowsPromotion(modeWindow)
+      ) {
+        bands[adaptiveMode] = previousBands.pop();
+      }
+      adjusted = bands[adaptiveMode] !== band;
+      if (adjusted) {
+        modeWindow.length = 0;
+        mediumWindow.clear();
+      }
+    }
+    // Recovery restores one saved band at a time. The shared Medium/Hard
+    // promotion rule gets a fresh window once recovery is complete.
+    const canPromote = !recovering && !adjusted;
     const rating = attempt.puzzle.ratingTenths;
     if (attempt.mode === "medium" && rating >= bands.medium.min && rating <= bands.medium.max)
       eligibleEasy.add(attempt.attemptId);
     if (attempt.mode === "hard" && rating >= bands.hard.min && rating <= bands.hard.max)
       eligibleMedium.add(attempt.attemptId);
-    for (const window of [mediumWindow, easyWindow]) {
+    for (const window of canPromote ? [mediumWindow, easyWindow] : [easyWindow]) {
       for (const target of nearbyRatings(rating)) {
         const recent = window.get(target) ?? [];
         recent.push(attempt);
@@ -146,7 +206,7 @@ export function deriveAbility({
         window.set(target, recent);
       }
     }
-    const mediumTarget = nextRating(bands.medium.max);
+    const mediumTarget = canPromote ? nextRating(bands.medium.max) : undefined;
     const hardProof =
       mediumTarget !== undefined && mediumTarget <= bands.hard.max
         ? stable(mediumWindow, mediumTarget, "medium")
@@ -224,7 +284,7 @@ export function deriveAbility({
     stableEasy,
     easyCaution,
     promotions,
-    provisional: promotions.length === 0,
+    provisional: promotions.length === 0 && previousBands.length === 0,
     evidenceCount: history.length,
     neighborhoods: ratings.map((rating) =>
       summarizeNeighborhood(rating, localEvidence.get(rating) ?? [], replayCounts.get(rating) ?? 0)

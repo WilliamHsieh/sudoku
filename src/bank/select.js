@@ -107,7 +107,13 @@ export function selectPuzzle({
     (fixedLevel
       ? { kind: "level", level: 1 }
       : { kind: "rating", ratingTenths: C.coldStartRatings[mode] });
-  const ability = deriveAbility({ catalog, records, playerId, coldStart: effectiveColdStart });
+  const ability = deriveAbility({
+    catalog,
+    records,
+    playerId,
+    coldStart: effectiveColdStart,
+    mode,
+  });
   const originalBand = fixedLevel ? levelBand(level) : ability.bands[mode];
   const band = { ...originalBand, max: Math.min(originalBand.max, openBand?.max ?? Infinity) };
   const index = catalogIndex(catalog);
