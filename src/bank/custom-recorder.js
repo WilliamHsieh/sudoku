@@ -5,7 +5,7 @@ export const CUSTOM_SAVES_KEY = "sudoku-bank-custom-v1";
 export const CUSTOM_LABEL = "Custom puzzle";
 /** Custom boards have no rating or unlock evidence. They use the shared bank lock,
  * but never enter the rated attempt log.
- * @typedef {{attemptId:string, puzzle:string, snapshot:import('../game/snapshot.js').Snapshot, elapsed:number, updatedAt:number, completed:boolean, label?:string, createdAt?:number}} CustomSlot
+ * @typedef {{attemptId:string, puzzle:string, snapshot:import('../game/snapshot.js').Snapshot, elapsed:number, updatedAt:number, completed:boolean, label?:string, createdAt?:number, unplayed?:true}} CustomSlot
  */
 /** @param {import('./types.js').Storage} storage @returns {Record<string,CustomSlot>} */
 function read(storage) {
@@ -27,7 +27,9 @@ function read(storage) {
       slot.elapsed < 0 ||
       !Number.isSafeInteger(slot.updatedAt) ||
       slot.updatedAt <= 0 ||
-      typeof slot.completed !== "boolean"
+      typeof slot.completed !== "boolean" ||
+      (slot.unplayed !== undefined &&
+        (slot.unplayed !== true || slot.completed || slot.elapsed !== 0))
     )
       throw new Error("Invalid custom save.");
     fromSnapshot(slot.snapshot);
@@ -88,9 +90,9 @@ export function createCustomRecorder(options = {}) {
         return slots[id] ?? null;
       });
     },
-    /** @param {import('../game/snapshot.js').Snapshot} snapshot @param {number} elapsed @param {boolean} completed */
-    save(snapshot, elapsed, completed) {
-      const content = JSON.stringify({ snapshot, elapsed, completed });
+    /** @param {import('../game/snapshot.js').Snapshot} snapshot @param {number} elapsed @param {boolean} completed @param {boolean} [unplayed] */
+    save(snapshot, elapsed, completed, unplayed = false) {
+      const content = JSON.stringify({ snapshot, elapsed, completed, unplayed });
       if (content === last) return;
       last = content;
       jobs.push({
@@ -100,6 +102,7 @@ export function createCustomRecorder(options = {}) {
         snapshot: structuredClone(snapshot),
         elapsed,
         completed,
+        ...(unplayed ? { unplayed: /** @type {const} */ (true) } : {}),
         createdAt,
         updatedAt: Date.now(),
       });
@@ -111,7 +114,7 @@ export function createCustomRecorder(options = {}) {
       return { ok: !jobs.length };
     },
     async list() {
-      return (await this.all()).filter((s) => !s.completed);
+      return (await this.all()).filter((s) => !s.completed && !s.unplayed);
     },
     async all() {
       return withBankLock(locks, () =>
@@ -133,7 +136,9 @@ export function customPuzzles(slots) {
     boards.set(s.puzzle, [...(boards.get(s.puzzle) ?? []), s]);
   return [...boards.values()].map((group, i) => {
     const solves = group.filter((s) => s.completed).sort((a, b) => a.updatedAt - b.updatedAt);
-    const active = group.filter((s) => !s.completed).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    const active = group
+      .filter((s) => !s.completed && !s.unplayed)
+      .sort((a, b) => b.updatedAt - a.updatedAt)[0];
     const label = group[0].label ?? CUSTOM_LABEL;
     const latest = solves.at(-1);
     const solveMs = latest ? latest.elapsed * 1000 : null;
@@ -145,7 +150,8 @@ export function customPuzzles(slots) {
       source: label === CUSTOM_LABEL ? null : label.replace(/ \d{4}-\d{2}-\d{2} ·/, ""),
       openedAt: opened(group[0]),
       playedAt: Math.max(...group.map((s) => s.updatedAt)),
-      state: active ? (latest ? "replaying" : "in_progress") : "solved",
+      state: active ? (latest ? "replaying" : "in_progress") : latest ? "solved" : "unsolved",
+      unplayedAttemptId: group.find((s) => s.unplayed)?.attemptId,
       solves,
       solvedAt: solves[0]?.updatedAt ?? null,
       solveMs,

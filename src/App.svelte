@@ -344,7 +344,17 @@
   }
   async function openPuzzle(item) {
     if (route === "custom") {
-      if (item.state === "in_progress") await resumeBank(item.active.attemptId);
+      if (item.state === "unsolved") {
+        if (busy) return;
+        busy = true;
+        try {
+          await startUnplayedCustom(item);
+        } catch (e) {
+          showToast(e.message, false, 3500);
+        } finally {
+          busy = false;
+        }
+      } else if (item.state === "in_progress") await resumeBank(item.active.attemptId);
       else viewCustomSolve(item);
       return;
     }
@@ -413,11 +423,22 @@
     returnRoute = "custom";
     handleLoadPuzzle();
   }
-  /** A board played before reopens its record instead of starting a duplicate. */
+  /** @param {(typeof bank.customItems)[number]} item */
+  async function startUnplayedCustom(item) {
+    if (!(await game.startCustom(item.puzzle.digits, item.unplayedAttemptId)))
+      throw new Error("Could not start this puzzle.");
+    returnRoute = "custom";
+    handleLoadPuzzle();
+  }
+  /** A known board reopens its record instead of starting a duplicate. */
   async function openKnownCustom(puzzle) {
     if (!bank.loaded) await bank.refresh();
     const item = bank.customItems.find((i) => i.puzzle.digits === puzzle);
     if (!item) return false;
+    if (item.state === "unsolved") {
+      await startUnplayedCustom(item);
+      return true;
+    }
     const solved = item.state === "solved";
     if (solved) viewCustomSolve(item);
     else await resumeBank(item.active.attemptId);
@@ -511,7 +532,11 @@
     busy = true;
     try {
       if (savedCustom) {
-        if (!(await game.startCustom(savedCustom.puzzle.digits, undefined, savedCustom.label)))
+        if (
+          !(await game.startCustom(savedCustom.puzzle.digits, undefined, savedCustom.label, {
+            replay: true,
+          }))
+        )
           throw new Error("Could not start replay.");
       } else {
         const selection = await bank.choose("manual", chosenLevel, savedItem.puzzle);

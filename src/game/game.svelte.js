@@ -62,6 +62,8 @@ export function createGame(bankOptions) {
   /** @type {ReturnType<typeof createRecorder> | null} */
   let bank = $state.raw(null);
   let customBank = $state.raw(/** @type {ReturnType<typeof createCustomRecorder> | null} */ (null));
+  let edited = false;
+  let hintsBeforeEdit = 0;
   let stopBankTimer = () => {};
   const pendingBank = [];
   let history = $state(createHistory(newGame(DEMO_PUZZLE, { notesMode: "auto" })));
@@ -129,19 +131,34 @@ export function createGame(bankOptions) {
     if (placed.length) lastPlaced = placed[placed.length - 1];
     placement = feedback && placed.length ? placed : null;
     history = commit(history, result);
+    recordFirstEdit();
     syncSolved();
     persistProgress();
     activity();
     return result;
   }
 
+  function recordFirstEdit() {
+    if (edited) return;
+    edited = true;
+    if (bank) {
+      pendingBank.push(bank);
+      bank.begin();
+      bank.settings(history.present.notesMode);
+      for (let i = 0; i < hintsBeforeEdit; i++) bank.hint();
+      hintsBeforeEdit = 0;
+    }
+  }
+
   function persistProgress(force = false, strict = false) {
     if (customBank) {
-      customBank.save(toSnapshot(history.present), get(timer), isSolved(history.present));
+      if (edited)
+        customBank.save(toSnapshot(history.present), get(timer), isSolved(history.present));
       return;
     }
     if (bank) {
       bank.time(get(timer));
+      if (!edited) return;
       bank.settings(history.present.notesMode);
       bank.save(toSnapshot(history.present), get(timer));
       return;
@@ -263,10 +280,12 @@ export function createGame(bankOptions) {
           : {}
       );
       bank = recorder;
-      pendingBank.push(recorder);
-      recorder.begin(!bankMeta);
+      if (!bankMeta) {
+        edited = true;
+        pendingBank.push(recorder);
+        recorder.begin(true);
+      }
       syncSolved();
-      persistProgress();
       stopBankTimer = timer.subscribe(() => persistProgress());
       await recorder.flush(true);
       return true;
@@ -277,9 +296,10 @@ export function createGame(bankOptions) {
     get customAttemptId() {
       return customBank?.attemptId ?? null;
     },
-    /** Every Start makes a separate custom slot; Resume selects its exact ID.
-     * @param {string} puzzle @param {string} [attemptId] @param {string} [label] */
-    async startCustom(puzzle, attemptId, label) {
+    /** Start or reopen a custom puzzle. Replays wait for an edit before making a slot.
+     * @param {string} puzzle @param {string} [attemptId] @param {string} [label]
+     * @param {{replay?: boolean}} [options] */
+    async startCustom(puzzle, attemptId, label, { replay = false } = {}) {
       await this.flushProgress(true);
       const recorder = createCustomRecorder(bankOptions);
       const saved = await recorder.open(attemptId, label);
@@ -289,8 +309,9 @@ export function createGame(bankOptions) {
         saved ? { snapshot: saved.snapshot, elapsed: saved.elapsed } : {}
       );
       customBank = recorder;
+      edited = !!saved && !saved.unplayed;
       pendingBank.push(recorder);
-      persistProgress();
+      if (!saved && !replay) recorder.save(toSnapshot(history.present), 0, false, true);
       stopBankTimer = timer.subscribe(() => persistProgress());
       await recorder.flush(true);
       return true;
@@ -309,11 +330,15 @@ export function createGame(bankOptions) {
      * @param {'pause'|'resume'|'background'|'close'} type
      */
     bankLifecycle(type) {
-      bank?.lifecycle(type, get(timer));
-      if (bank) persistProgress();
+      if (bank && edited) {
+        bank.lifecycle(type, get(timer));
+        persistProgress();
+      }
     },
     bankHint() {
-      bank?.hint();
+      if (!bank) return;
+      if (edited) bank.hint();
+      else hintsBeforeEdit++;
     },
     get journalView() {
       return journalView;
@@ -533,6 +558,7 @@ export function createGame(bankOptions) {
       lastBlockers = result.blockers;
       if (!result.changed) return result;
       history = opts.merge ? replace(history, result.state) : commit(history, result);
+      recordFirstEdit();
       syncSolved();
       persistProgress();
       activity();
@@ -614,7 +640,9 @@ export function createGame(bankOptions) {
       persistProgress();
       stopBankTimer();
       stopBankTimer = () => {};
-      bank?.lifecycle("pause", get(timer));
+      if (edited) bank?.lifecycle("pause", get(timer));
+      edited = false;
+      hintsBeforeEdit = 0;
       bank = null;
       customBank = null;
       customKey = info.custom ? puzzle : "";

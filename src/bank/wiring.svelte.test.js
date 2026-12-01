@@ -78,6 +78,37 @@ it.each([
   expect(read).not.toHaveBeenCalled();
   expect(write).not.toHaveBeenCalled();
 });
+it("leaving an unedited bank board saves no attempt or checkpoint", async () => {
+  const { game, storage } = setup();
+  await game.startBank(await meta());
+  game.select(80);
+  game.setNotesMode("manual");
+  timer.set(6);
+  game.bankHint();
+  game.bankLifecycle("close");
+  await game.flushProgress(true);
+  game.load(DEMO_PUZZLE);
+  await game.flushProgress(true);
+  expect(storage.getItem(RECORDS_KEY)).toBeNull();
+  expect(storage.getItem(BANK_SAVES_KEY)).toBeNull();
+});
+
+it("keeps a bank attempt after undo returns the board to its givens", async () => {
+  const { game, storage } = setup();
+  await game.startBank(await meta());
+  timer.set(6);
+  game.setNotesMode("manual");
+  game.toggleNote(80, 9);
+  game.undo();
+  game.bankLifecycle("pause");
+  await game.flushProgress(true);
+  game.load(DEMO_PUZZLE);
+  const resumed = setup(storage).game;
+  expect(await resumed.startBank()).toBe(true);
+  expect(resumed.hasNote(80, 9)).toBe(false);
+  expect(get(timer)).toBe(6);
+});
+
 it("persists edits, notes and elapsed time; explicit reload resumes the same attempt", async () => {
   const { game, storage, onError } = setup();
   const data = await meta();
@@ -131,6 +162,8 @@ it("records only closed-to-open star panel uses, including an unavailable provid
 it("flushes time before pause/background/close, resumes, changes settings and completes once", async () => {
   const { game, storage, onError } = setup();
   await game.startBank(await meta());
+  game.setNotesMode("manual");
+  game.toggleNote(80, 9);
   timer.set(5);
   game.bankLifecycle("pause");
   game.bankLifecycle("resume");
@@ -218,6 +251,8 @@ it("Update waits for a held cross-tab lock before invoking reload", async () => 
   const game = createGame({ storage, locks, onError: vi.fn() });
   games.push(game);
   await game.startBank(await meta());
+  game.setNotesMode("manual");
+  game.toggleNote(80, 9);
   block = true;
   timer.set(4);
   const reload = vi.fn();
@@ -255,6 +290,8 @@ it("the 30-second single-cell hint dot and Fill never record a hint", async () =
 it("loading a legacy game detaches bank recording and leaves its checkpoint unchanged", async () => {
   const { game, storage } = setup();
   await game.startBank(await meta());
+  game.setNotesMode("manual");
+  game.toggleNote(80, 9);
   timer.set(3);
   game.load(DEMO_PUZZLE);
   await game.flushProgress(true);
@@ -269,6 +306,8 @@ it("loading a legacy game detaches bank recording and leaves its checkpoint unch
 it("restoring a checkpoint with changed attempt identity fails closed", async () => {
   const { game, storage } = setup();
   await game.startBank(await meta());
+  game.setNotesMode("manual");
+  game.toggleNote(80, 9);
   game.load(DEMO_PUZZLE);
   await game.flushProgress(true);
   const store = JSON.parse(storage.getItem(BANK_SAVES_KEY));
@@ -288,5 +327,8 @@ it("new metadata after completion starts a new attempt without reusing the old I
   game.fillSingles();
   expect(await game.startBank(await meta("second"))).toBe(true);
   expect(game.solved).toBe(false);
+  game.setNotesMode("manual");
+  game.toggleNote(80, 9);
+  await game.flushProgress(true);
   expect(projectRecords(log(storage)).map((a) => a.attemptId)).toEqual(["first", "second"]);
 });

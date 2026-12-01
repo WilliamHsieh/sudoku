@@ -57,7 +57,7 @@ export function createBankUI() {
       return [
         ...slots,
         ...customSlots
-          .filter((s) => !s.completed)
+          .filter((s) => !s.completed && !s.unplayed)
           .map((s) => ({
             attemptId: s.attemptId,
             updatedAt: s.updatedAt,

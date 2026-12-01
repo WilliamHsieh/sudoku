@@ -1,6 +1,6 @@
 // Replaces calendar layout/selection tests with the signed home and level navigation.
 import { test, expect } from "@playwright/test";
-import { seed, openList } from "./bank-fixture.js";
+import { seed, openList, openTile } from "./bank-fixture.js";
 for (const width of [390, 1280]) {
   test(`home starts fresh and hides Unfinished at zero (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -84,4 +84,17 @@ test("a fresh level shows the signed empty states on Solved and In progress", as
   await page.getByRole("tab", { name: "In progress 0" }).click();
   await expect(page.locator(".cd")).toHaveCount(0);
   await expect(page.locator(".empty")).toContainText("No puzzles in progress");
+});
+
+test("an unedited level game returns to the list as an unplayed puzzle", async ({ page }) => {
+  await page.goto("./");
+  await openList(page);
+  await openTile(page, "#1, Unsolved");
+  await expect(page.locator(".board")).toBeVisible();
+  await page.locator(".board > .cell:not(.given)").first().click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("button", { name: "#1, Unsolved" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "In progress 0" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("sudoku-bank-records-v1"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("sudoku-bank-saves-v1"))).toBeNull();
 });

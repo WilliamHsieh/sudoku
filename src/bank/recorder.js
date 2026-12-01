@@ -228,7 +228,7 @@ export function createRecorder(options = {}) {
         return;
       }
       let attempt = projectRecords(log).find((a) => a.attemptId === attemptId);
-      originalAt ??= now();
+      originalAt ??= type === "start" ? startedAt : now();
       const at = Math.max(1, originalAt, attempt?.updatedAt ?? 0);
       if (running && attempt?.outcome === "paused") {
         const last = log.events.filter((event) => event.attemptId === attemptId).at(-1);
@@ -312,7 +312,7 @@ export function createRecorder(options = {}) {
     const next = Math.max(effectiveMs, offset + elapsed * 1000);
     if (next === effectiveMs) return;
     effectiveMs = next;
-    event("time", { effectiveMs });
+    if (begun) event("time", { effectiveMs });
   }
   function save(snapshot, elapsed) {
     if (!meta || finished) return;
@@ -495,6 +495,7 @@ export function createRecorder(options = {}) {
       if (begun) return;
       begun = true;
       event(resumed ? "resume" : "start", resumed ? {} : { start: meta });
+      if (!resumed && effectiveMs) event("time", { effectiveMs });
     },
     save,
     time,
