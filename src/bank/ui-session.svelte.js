@@ -1,3 +1,4 @@
+import { SvelteSet } from "svelte/reactivity";
 import { loadPublished } from "./loadPublished.js";
 import { readRecords, projectRecords } from "./records.js";
 import { readUnlockState, persistUnlockState } from "./unlock-storage.js";
@@ -37,7 +38,7 @@ export function createBankUI() {
     if (saved.status === "unreadable") throw new Error("Could not read unlocked levels.");
     const list = await recorder.listSlots(PLAYER_ID);
     if (!list.ok) throw new Error("Could not read unfinished games.");
-    const abandoned = new Set(list.abandonedIds);
+    const abandoned = new SvelteSet(list.abandonedIds);
     attempts = all.filter((attempt) => !abandoned.has(attempt.attemptId));
     unlock = projectPlayerUnlock(attempts, saved.state ?? {});
     slots = list.items;

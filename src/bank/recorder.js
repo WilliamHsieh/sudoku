@@ -66,7 +66,7 @@ export function createRecorder(options = {}) {
   let finished = false;
   let begun = false;
   let settings = "auto";
-  /** @type {{work: () => void, migrateBefore: boolean}[]} */
+  /** @type {{work: (current: ReturnType<typeof readSaves>) => void, migrateBefore: boolean}[]} */
   const jobs = [];
   /** @type {Promise<void> | null} */
   let draining = null;
@@ -196,6 +196,7 @@ export function createRecorder(options = {}) {
     }
     return draining;
   }
+  /** @param {(current: ReturnType<typeof readSaves>) => void} work */
   function enqueue(work, migrateBefore = true) {
     // Deletions fold pending migration into their final verified store write.
     jobs.push({ work, migrateBefore });

@@ -616,7 +616,12 @@ for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
         await page.emulateMedia({ reducedMotion: motion === "media" ? "reduce" : "no-preference" });
         await open(page, deployment, `?q=${DEMO_PUZZLE}${motion === "query" ? "&rm=1" : ""}`);
-        if (view === "Home") await page.getByRole("button", { name: "Back", exact: true }).click();
+        if (view === "Home") {
+          await cell(page, 0).click();
+          await page.keyboard.press("4");
+          await expectValue(page, 0, 4);
+          await page.getByRole("button", { name: "Back", exact: true }).click();
+        }
         await settle(page);
         const region = await live(page).elementHandle();
         const identity = await page.evaluateHandle(() => window.documentIdentity);
