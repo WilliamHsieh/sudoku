@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { openCatalog } from "./catalog.js";
 import { fixedLevelOrder, selectPuzzle } from "./select.js";
-import { seedHash } from "./random.js";
-import { attempt, catalogWith, puzzle } from "./test-fixtures.js";
+import { attempt, catalogWith } from "./test-fixtures.js";
 
 const catalog = (await openCatalog(catalogWith([32, 44, 35, 38, 32, 40, 10, 85]))).catalog;
 const options = {
@@ -34,9 +33,7 @@ describe("fixed manual level order", () => {
     }
   });
 
-  it("uses catalog-version hash order, independent of catalog array order, and caches it", async () => {
-    const hashes = ordered.map((p) => seedHash(`${catalog.catalogVersion}:3:${p.id}`));
-    expect(hashes).toEqual([...hashes].sort((a, b) => a - b));
+  it("keeps a shared stable order per catalog version and caches it", async () => {
     expect(new Set(ordered.map((p) => p.id)).size).toBe(6);
     expect(ordered.every((p) => p.level === 3)).toBe(true);
     expect(fixedLevelOrder(catalog, 3)).toBe(ordered);
@@ -49,19 +46,14 @@ describe("fixed manual level order", () => {
     expect(fixedLevelOrder(next, 3).map((p) => p.id)).not.toEqual(ordered.map((p) => p.id));
   });
 
-  it("breaks an actual hash collision by puzzle ID", async () => {
-    const puzzles = [puzzle(27523, 32), puzzle(52393, 32)];
-    const hashes = puzzles.map((p) => seedHash(`collision-v1:3:${p.id}`));
-    expect(hashes).toEqual([120981894, 120981894]);
-    const expected = puzzles.map((p) => p.id).sort();
-    for (const boards of [puzzles, [...puzzles].reverse()]) {
-      const opened = await openCatalog({
-        ...catalogWith([]),
-        catalogVersion: "collision-v1",
-        puzzles: boards,
-      });
-      expect(fixedLevelOrder(opened.catalog, 3).map((p) => p.id)).toEqual(expected);
-    }
+  it("allows adjacent rating buckets to overlap and keeps larger gaps ordered", async () => {
+    const ratings = [32, 35, 38, 44].flatMap((r) => Array(100).fill(r));
+    const large = (await openCatalog(catalogWith(ratings))).catalog;
+    const order = fixedLevelOrder(large, 3).map((p) => p.ratingTenths);
+    expect(order).toHaveLength(ratings.length);
+    expect(order.some((rating, i) => i > 0 && rating < order[i - 1])).toBe(true);
+    expect(order.lastIndexOf(32)).toBeLessThan(order.indexOf(38));
+    expect(order.lastIndexOf(35)).toBeLessThan(order.indexOf(44));
   });
 
   it("skips exact played digits across versions and scopes played/active boards to the player", () => {

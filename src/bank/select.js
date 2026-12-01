@@ -1,14 +1,14 @@
 import { catalogIndex } from "./indexes.js";
-import { deriveAbility } from "./ability.js";
+import { deriveAbility, initialRatingBands } from "./ability.js";
 import { levelBand } from "./grade.js";
-import { CALIBRATION as C, RULE_VERSION } from "./calibration.js";
+import { CALIBRATION as C, RULE_VERSION, RAW_RATING_RULE_VERSION } from "./calibration.js";
 import { freezeSnapshot, requireVerifiedCatalog } from "./catalog.js";
 import { canonical, seedHash } from "./random.js";
 
 /** @type {WeakMap<ReturnType<typeof catalogIndex>, Map<import('./types.js').Level, readonly import('./types.js').Puzzle[]>>} */
 const levelOrders = new WeakMap();
 
-/** Fixed shuffled order shared by all players. Cache alongside the immutable catalog index.
+/** Rating progression with deterministic triangular jitter, shared by all players.
  * @param {import('./types.js').Catalog} catalog
  * @param {import('./types.js').Level} level */
 export function fixedLevelOrder(catalog, level) {
@@ -22,22 +22,48 @@ export function fixedLevelOrder(catalog, level) {
   }
   let order = orders.get(level);
   if (!order) {
+    const puzzles = index.byLevel(level);
+    const ratings = new Map([...new Set(puzzles.map((p) => p.ratingTenths))].map((r, i) => [r, i]));
     order = Object.freeze(
-      index
-        .byLevel(level)
-        .map((puzzle) => ({
-          puzzle,
-          hash: seedHash(`${catalog.catalogVersion}:${level}:${puzzle.id}`),
-        }))
-        .sort(
-          (a, b) =>
-            a.hash - b.hash || (a.puzzle.id < b.puzzle.id ? -1 : a.puzzle.id > b.puzzle.id ? 1 : 0)
-        )
+      puzzles
+        .map((puzzle) => {
+          const key = `${catalog.catalogVersion}:${level}:${puzzle.id}`;
+          // Two uniform draws give centered, bounded jitter. Rating bucket ranks
+          // allow local crossings even when consecutive ratings have big gaps.
+          const jitter = (seedHash(`${key}:left`) - seedHash(`${key}:right`)) / 2 ** 32;
+          return { puzzle, score: ratings.get(puzzle.ratingTenths) + jitter };
+        })
+        .sort((a, b) => a.score - b.score || a.puzzle.id.localeCompare(b.puzzle.id))
         .map(({ puzzle }) => puzzle)
     );
     orders.set(level, order);
   }
   return order;
+}
+
+/** Date selection is shared by players of the same catalog and uses rating buckets
+ * before puzzle IDs, so a large bucket cannot dominate the draw.
+ * @param {import('./types.js').Catalog} catalog
+ * @param {string} date ISO calendar day
+ * @param {'easy'|'medium'|'hard'} mode */
+export function selectDailyPuzzle(catalog, date, mode) {
+  requireVerifiedCatalog(catalog);
+  const index = catalogIndex(catalog);
+  const { min, max } = initialRatingBands({
+    kind: "rating",
+    ratingTenths: C.coldStartRatings[mode],
+  })[mode];
+  let ratings = index.ratings.filter((r) => r >= min && r <= max);
+  if (!ratings.length) {
+    // Prefer a lower available bucket when a catalog has a gap in this range.
+    const nearest = index.ratings.findLast((r) => r < min) ?? index.ratings[0];
+    if (nearest === undefined) return null;
+    ratings = [nearest];
+  }
+  const seed = `daily:${date}:${mode}`;
+  const rating = ratings[seedHash(`${seed}:rating`) % ratings.length];
+  const puzzles = index.byRating(rating);
+  return puzzles[seedHash(`${seed}:puzzle`) % puzzles.length];
 }
 
 /** @typedef {import('./types.js').Recommendation & ({status: 'selected', puzzle: import('./types.js').Puzzle}|{status: 'exhausted_in_range'|'level_locked', fallbackPuzzle?: import('./types.js').Puzzle})} Selection */
@@ -75,15 +101,13 @@ export function selectPuzzle({
     );
   const openBand = maxOpenLevel === undefined ? undefined : levelBand(maxOpenLevel);
   const locked = fixedLevel && maxOpenLevel !== undefined && level > maxOpenLevel;
-  let ability = deriveAbility({ catalog, records, playerId, coldStart });
   /** @type {import('./types.js').ColdStart} */
-  let effectiveColdStart = coldStart ?? { kind: "level", level: 1 };
-  // Provisional alone means no promotion yet, not necessarily no evidence.
-  // Keep ability derivation and explicit caller anchors unchanged once evidence exists.
-  if (!fixedLevel && coldStart === undefined && ability.evidenceCount === 0) {
-    effectiveColdStart = { kind: "level", level: C.coldStartLevels[mode] };
-    ability = deriveAbility({ catalog, records, playerId, coldStart: effectiveColdStart });
-  }
+  const effectiveColdStart =
+    coldStart ??
+    (fixedLevel
+      ? { kind: "level", level: 1 }
+      : { kind: "rating", ratingTenths: C.coldStartRatings[mode] });
+  const ability = deriveAbility({ catalog, records, playerId, coldStart: effectiveColdStart });
   const originalBand = fixedLevel ? levelBand(level) : ability.bands[mode];
   const band = { ...originalBand, max: Math.min(originalBand.max, openBand?.max ?? Infinity) };
   const index = catalogIndex(catalog);
@@ -144,7 +168,10 @@ export function selectPuzzle({
     puzzleId: null,
     reason: { codes, detail },
     fallbackUsed: false,
-    ruleVersion: RULE_VERSION,
+    ruleVersion:
+      mode === "manual" || (!fixedLevel && effectiveColdStart.kind === "rating")
+        ? RAW_RATING_RULE_VERSION
+        : RULE_VERSION,
     historySnapshotVersion: `history-v1-${seedHash(historyText)}-${seedHash(`history:${historyText}`)}`,
     catalogVersion: catalog.catalogVersion,
     seed,
@@ -182,7 +209,7 @@ export function selectPuzzle({
   /** Pick a bucket before a board, so bucket population never affects difficulty.
    * @param {import('./types.js').Puzzle[]} candidates */
   const sample = (candidates) => {
-    // Fixed-level candidates retain their manual hash or sequential rating order.
+    // Fixed-level candidates retain their manual rating progression or sequential rating order.
     if (fixedLevel) return candidates[0];
     let buckets = [...new Set(candidates.map((p) => p.ratingTenths))].sort((a, b) => a - b);
     const best = Math.min(...buckets.map(priority));

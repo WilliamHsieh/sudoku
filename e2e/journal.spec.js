@@ -44,6 +44,7 @@ test("cold start and all-open chooser show the signed status copy", async ({ pag
   await page.goto("./");
   await page.getByRole("button", { name: "Choose L1–L8" }).click();
   await expect(page.locator(".status")).toHaveText("解 10 題 L3，解鎖 L4");
+  await expect(page.locator(".levels")).not.toContainText("評分");
   await seed(page, { highest: 8 });
   await page.getByRole("button", { name: "Choose L1–L8" }).click();
   await expect(page.locator(".status")).toHaveText("L1–L8 都解鎖了");

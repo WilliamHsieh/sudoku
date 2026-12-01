@@ -10,20 +10,20 @@ const catalog = (await openCatalog(catalogWith(Array.from({ length: 82 }, (_, i)
 const base = { catalog, playerId: "player", seed: "cold" };
 const modes = /** @type {const} */ (["easy", "medium", "hard"]);
 
-describe("per-mode cold-start defaults", () => {
+describe("per-mode raw rating defaults", () => {
   it.each([
-    { mode: "easy", level: 1, min: 10, max: 12 },
-    { mode: "medium", level: 2, min: 26, max: 29 },
-    { mode: "hard", level: 3, min: 35, max: 38 },
-  ])("starts fresh $mode at L$level with rating tenths $min..$max", ({ mode, level, min, max }) => {
+    { mode: "easy", anchor: 10, min: 10, max: 12 },
+    { mode: "medium", anchor: 26, min: 26, max: 29 },
+    { mode: "hard", anchor: 32, min: 35, max: 38 },
+  ])("starts $mode at rating tenths $min..$max", ({ mode, anchor, min, max }) => {
     const result = selectPuzzle({ ...base, mode: /** @type {import('./types.js').Mode} */ (mode) });
     expect(result.status).toBe("selected");
     expect(result.candidateRange).toEqual({ min, max });
-    expect(result.context.coldStart).toEqual({ kind: "level", level });
+    expect(result.context.coldStart).toEqual({ kind: "rating", ratingTenths: anchor });
     expect(result.reason.codes).toContain("provisional_anchor");
     expect(result.selectedRatingBucket).toBeGreaterThanOrEqual(min);
     expect(result.selectedRatingBucket).toBeLessThanOrEqual(max);
-    expect(CALIBRATION.coldStartLevels[mode]).toBe(level);
+    expect(CALIBRATION.coldStartRatings[mode]).toBe(anchor);
   });
 
   it.each([1, 2, 3, 4, 5, 6, 7, 8])(
@@ -58,40 +58,35 @@ describe("per-mode cold-start defaults", () => {
     expect(result.selectedRatingBucket).toBeLessThanOrEqual(69);
   });
 
-  it("stops applying defaults after any ability evidence, even before a promotion", () => {
-    const records = [attempt(100, { puzzle: puzzle(100, 35) })];
-    const ability = deriveAbility({ ...base, records });
-    expect(ability.evidenceCount).toBe(1);
-    expect(ability.provisional).toBe(true);
+  it("does not reset mode anchors after low-rated play", () => {
+    const records = Array.from({ length: 5 }, (_, i) =>
+      attempt(100 + i, { puzzle: puzzle(100 + i, 12) })
+    );
+    expect(deriveAbility({ ...base, records }).evidenceCount).toBe(5);
     for (const mode of modes) {
       const result = selectPuzzle({ ...base, records, mode });
-      expect(result.candidateRange).toEqual(ability.bands[mode]);
-      expect(result).toEqual(
-        selectPuzzle({
-          ...base,
-          records,
-          mode,
-          coldStart: setColdStart({ kind: "level", level: 1 }),
-        })
-      );
+      const fresh = selectPuzzle({ ...base, mode });
+      expect(result.candidateRange).toEqual(fresh.candidateRange);
+      expect(result.context.coldStart).toEqual(fresh.context.coldStart);
     }
   });
 
-  it("leaves learned bands and selections unchanged after promotion", () => {
+  it("learns from independent Hard results at the raw rating anchor", () => {
+    const mode = "hard";
     const records = Array.from({ length: 5 }, (_, i) =>
-      attempt(100 + i, { mode: "hard", puzzle: puzzle(100 + i, 15) })
+      attempt(100 + i, { mode, puzzle: puzzle(100 + i, 36) })
     );
-    expect(deriveAbility({ ...base, records }).provisional).toBe(false);
-    for (const mode of modes) {
-      expect(selectPuzzle({ ...base, records, mode })).toEqual(
-        selectPuzzle({
-          ...base,
-          records,
-          mode,
-          coldStart: setColdStart({ kind: "level", level: 1 }),
-        })
-      );
-    }
+    expect(selectPuzzle({ ...base, records, mode }).candidateRange).toEqual({
+      min: 36,
+      max: 39,
+    });
+  });
+
+  it("can start a rating range across a UI level boundary", () => {
+    const coldStart = setColdStart({ kind: "rating", ratingTenths: 25 });
+    const result = selectPuzzle({ ...base, mode: "medium", coldStart });
+    expect(result.candidateRange).toEqual({ min: 25, max: 28 });
+    expect(result.context.coldStart).toEqual(coldStart);
   });
 
   it("ignores other-player, replay, and unrated legacy history when choosing defaults", () => {

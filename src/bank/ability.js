@@ -1,5 +1,5 @@
 import { CALIBRATION as C } from "./calibration.js";
-import { levelBand } from "./grade.js";
+import { grade, levelBand } from "./grade.js";
 import { validatePuzzle, validateSource } from "./catalog.js";
 import { catalogIndex } from "./indexes.js";
 import { isTerminal } from "./records.js";
@@ -7,20 +7,23 @@ import { isTerminal } from "./records.js";
 /** Pure, injectable cold-start setting. The caller owns persistence and any experience labels.
  * @param {import('./types.js').ColdStart} input @returns {import('./types.js').ColdStart} */
 export function setColdStart(input) {
-  if (!input || !["level", "experience"].includes(input.kind))
+  if (!input || !["level", "experience", "rating"].includes(input.kind))
     throw new Error("Invalid cold start");
-  levelBand(input.kind === "level" ? input.level : input.mapsToLevel);
+  if (input.kind === "rating") grade(input.ratingTenths);
+  else levelBand(input.kind === "level" ? input.level : input.mapsToLevel);
   return structuredClone(input);
 }
 /** @param {import('./types.js').ColdStart} coldStart */
-function provisional(coldStart) {
-  const level = coldStart.kind === "level" ? coldStart.level : coldStart.mapsToLevel;
-  const anchor = levelBand(level);
+export function initialRatingBands(coldStart) {
+  const anchor =
+    coldStart.kind === "rating"
+      ? { min: coldStart.ratingTenths, max: Number.MAX_SAFE_INTEGER }
+      : levelBand(coldStart.kind === "level" ? coldStart.level : coldStart.mapsToLevel);
   const medium = { min: anchor.min, max: Math.min(anchor.max, anchor.min + C.coldMediumAbove) };
   return {
     easy: {
       min: Math.max(10, anchor.min - C.coldEasyBelow),
-      max: level === 1 ? anchor.min + C.coldEasyAboveL1 : anchor.min,
+      max: anchor.min === 10 ? anchor.min + C.coldEasyAboveL1 : anchor.min,
     },
     medium,
     hard: { min: medium.max, max: Math.min(anchor.max, anchor.min + C.coldHardAbove) },
@@ -72,7 +75,7 @@ export function deriveAbility({
   playerId,
   coldStart = { kind: "level", level: 1 },
 }) {
-  const bands = provisional(setColdStart(coldStart));
+  const bands = initialRatingBands(setColdStart(coldStart));
   const index = catalogIndex(catalog);
   const ratings = index.ratings;
   const history = firstAttempts(records, playerId).filter((a) => {
