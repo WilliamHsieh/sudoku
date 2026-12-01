@@ -35,10 +35,11 @@ export function createBankUI() {
       throw new Error("Saved player identity does not match.");
     const saved = readUnlockState(localStorage, PLAYER_ID);
     if (saved.status === "unreadable") throw new Error("Could not read unlocked levels.");
-    attempts = all;
-    unlock = projectPlayerUnlock(all, saved.state ?? {});
     const list = await recorder.listSlots(PLAYER_ID);
     if (!list.ok) throw new Error("Could not read unfinished games.");
+    const abandoned = new Set(list.abandonedIds);
+    attempts = all.filter((attempt) => !abandoned.has(attempt.attemptId));
+    unlock = projectPlayerUnlock(attempts, saved.state ?? {});
     slots = list.items;
     customSlots = await custom.all();
     loaded = true;

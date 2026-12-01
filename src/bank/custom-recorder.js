@@ -1,5 +1,6 @@
 import { withBankLock } from "./write-lock.js";
-import { fromSnapshot } from "../game/snapshot.js";
+import { fromSnapshot, toSnapshot } from "../game/snapshot.js";
+import { newGame } from "../game/game.js";
 
 export const CUSTOM_SAVES_KEY = "sudoku-bank-custom-v1";
 export const CUSTOM_LABEL = "Custom puzzle";
@@ -46,7 +47,14 @@ export function createCustomRecorder(options = {}) {
   let expected = null;
   let last = "";
   let draining = null;
+  let discarded = false;
   const jobs = [];
+  function write(slots) {
+    const text = JSON.stringify({ schema: 1, slots });
+    storage.setItem(CUSTOM_SAVES_KEY, text);
+    if (storage.getItem(CUSTOM_SAVES_KEY) !== text)
+      throw new Error("Could not verify custom save.");
+  }
   function drain() {
     if (!draining)
       draining = withBankLock(locks, () => {
@@ -57,10 +65,7 @@ export function createCustomRecorder(options = {}) {
           const next = JSON.stringify(value);
           if (current !== expected && current !== next)
             throw new Error("Custom game changed in another tab.");
-          const text = JSON.stringify({ schema: 1, slots: { ...slots, [id]: value } });
-          storage.setItem(CUSTOM_SAVES_KEY, text);
-          if (storage.getItem(CUSTOM_SAVES_KEY) !== text)
-            throw new Error("Could not verify custom save.");
+          write({ ...slots, [id]: value });
           expected = next;
           jobs.shift();
         }
@@ -83,6 +88,7 @@ export function createCustomRecorder(options = {}) {
       return withBankLock(locks, () => {
         const slots = read(storage);
         id = attemptId;
+        discarded = false;
         last = "";
         label = slots[id]?.label ?? name;
         createdAt = slots[id]?.createdAt ?? slots[id]?.updatedAt ?? Date.now();
@@ -92,6 +98,7 @@ export function createCustomRecorder(options = {}) {
     },
     /** @param {import('../game/snapshot.js').Snapshot} snapshot @param {number} elapsed @param {boolean} completed @param {boolean} [unplayed] */
     save(snapshot, elapsed, completed, unplayed = false) {
+      if (discarded) return;
       const content = JSON.stringify({ snapshot, elapsed, completed, unplayed });
       if (content === last) return;
       last = content;
@@ -112,6 +119,37 @@ export function createCustomRecorder(options = {}) {
       await drain();
       if (jobs.length && strict) throw new Error("Could not save custom game. Please retry.");
       return { ok: !jobs.length };
+    },
+    /** Discard progress while retaining the board's original place in the Custom list.
+     * @param {string} attemptId */
+    async abandon(attemptId) {
+      await this.flush(true);
+      return withBankLock(locks, () => {
+        const slots = read(storage);
+        const slot = slots[attemptId];
+        if (!slot || slot.unplayed) return true;
+        if (slot.completed) return false;
+        const opened = slot.createdAt ?? slot.updatedAt;
+        const earlier = Object.values(slots).some(
+          (s) =>
+            s.puzzle === slot.puzzle &&
+            ((s.createdAt ?? s.updatedAt) < opened ||
+              ((s.createdAt ?? s.updatedAt) === opened && s.attemptId.localeCompare(attemptId) < 0))
+        );
+        if (earlier) delete slots[attemptId];
+        else
+          slots[attemptId] = {
+            ...slot,
+            snapshot: toSnapshot(newGame(slot.puzzle, { notesMode: "auto" })),
+            createdAt: opened,
+            updatedAt: opened,
+            elapsed: 0,
+            unplayed: true,
+          };
+        write(slots);
+        if (id === attemptId) discarded = true;
+        return true;
+      });
     },
     async list() {
       return (await this.all()).filter((s) => !s.completed && !s.unplayed);

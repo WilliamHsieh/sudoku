@@ -179,7 +179,7 @@ export function createRecorder(options = {}) {
         while (jobs.length) {
           const current = readSaves(records());
           if (current.migration && jobs[0].migrateBefore) writeSaves(current);
-          jobs[0].work();
+          jobs[0].work(current);
           jobs.shift();
         }
       })
@@ -208,7 +208,8 @@ export function createRecorder(options = {}) {
     const id = `${attemptId}:${uuid()}`;
     const running = !paused && ["time", "hint", "settings", "complete"].includes(type);
     let originalAt;
-    enqueue(() => {
+    enqueue((current) => {
+      if (current.store.abandoned.includes(attemptId)) throw new Error("Bank slot was abandoned");
       const log = records();
       // A prior write may have succeeded before its verification read failed.
       // Its exact stored payload is already accepted; do not rewrite its timestamp.
@@ -419,11 +420,11 @@ export function createRecorder(options = {}) {
                   : "missing_slot",
           };
         });
-        return { ok: true, items, count: items.length };
+        return { ok: true, items, count: items.length, abandonedIds: current.store.abandoned };
       });
     } catch (error) {
       fail(error);
-      return { ok: false, code: "read_failed", items: [], count: 0 };
+      return { ok: false, code: "read_failed", items: [], count: 0, abandonedIds: [] };
     }
   }
   function removeCompleted(attemptId) {
@@ -477,6 +478,10 @@ export function createRecorder(options = {}) {
         const attempt = projectRecords(log).find((a) => a.attemptId === attemptId);
         if (!attempt || attempt.playerId !== playerId) {
           result = { ok: false, code: "identity_mismatch" };
+          return;
+        }
+        if (isTerminal(attempt)) {
+          result = { ok: false, code: "attempt_finished" };
           return;
         }
         const current = readSaves(log);

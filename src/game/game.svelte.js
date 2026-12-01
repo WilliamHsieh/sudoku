@@ -683,6 +683,27 @@ export function createGame(bankOptions) {
       onLoad();
     },
 
+    /** Remove one exact unfinished slot.
+     * @param {string} attemptId @param {string} playerId @param {boolean} custom */
+    async discardUnfinished(attemptId, playerId, custom) {
+      const current = custom
+        ? customBank?.attemptId === attemptId
+        : bank?.meta?.attemptId === attemptId;
+      if (current) await this.flushProgress(true);
+      const ok = custom
+        ? await ((current && customBank) || createCustomRecorder(bankOptions)).abandon(attemptId)
+        : (await ((current && bank) || createRecorder(bankOptions)).abandon(attemptId, playerId))
+            .ok;
+      if (!ok) throw new Error("Could not delete this unfinished game.");
+      if (current) {
+        stopBankTimer();
+        stopBankTimer = () => {};
+        bank = null;
+        customBank = null;
+        edited = false;
+      }
+    },
+
     /** Write current progress; explicit Update must reject a stale save.
      * @param {boolean} [strict]
      */

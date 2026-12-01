@@ -22,7 +22,7 @@
   import Cell from "./Cell.svelte";
   import PlayHeader from "./PlayHeader.svelte";
   import BankPages from "./bank/BankPages.svelte";
-  import { createBankUI } from "./bank/ui-session.svelte.js";
+  import { createBankUI, PLAYER_ID } from "./bank/ui-session.svelte.js";
   import { modeName, levelName } from "./bank/ui-copy.js";
   import CustomPuzzleEditor from "./custom/CustomPuzzleEditor.svelte";
   import CustomDraftHeader from "./custom/CustomDraftHeader.svelte";
@@ -332,6 +332,20 @@
       handleLoadPuzzle();
       await tick();
       focusId("time-control");
+    } catch (e) {
+      showToast(e.message, false, 3500);
+    } finally {
+      busy = false;
+    }
+  }
+  /** @param {string} id */
+  async function discardUnfinished(id) {
+    const slot = bank.slots.find((item) => item.attemptId === id);
+    if (busy || !slot) return;
+    busy = true;
+    try {
+      await game.discardUnfinished(id, PLAYER_ID, slot.mode === "custom");
+      await bank.refresh();
     } catch (e) {
       showToast(e.message, false, 3500);
     } finally {
@@ -1274,6 +1288,7 @@
           onlevel={openLevel}
           onstart={startBank}
           onresume={resumeBank}
+          ondiscard={discardUnfinished}
           oncustom={openCustomPuzzle}
           ondaily={startDaily}
           onpuzzle={openPuzzle}
