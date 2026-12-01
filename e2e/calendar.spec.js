@@ -1,7 +1,7 @@
 // Calendar dates are removed. Preserve puzzle loading, timers and persistence coverage.
 import { test, expect } from "@playwright/test";
 import { resumeTarget, finish } from "./bank-fixture.js";
-test("personalized modes start new games and keep all previous saves", async ({ page }) => {
+test("personalized modes start new games and keep previous edited games", async ({ page }) => {
   await page.goto("./");
   for (const mode of ["Easy", "Medium", "Hard"]) {
     await page.getByRole("button", { name: new RegExp(`^${mode}`) }).click();
@@ -9,6 +9,10 @@ test("personalized modes start new games and keep all previous saves", async ({ 
     await expect(page.locator(".header")).not.toContainText(/L[1-8]/);
     await page.keyboard.press("j");
     await expect(page.locator(".board")).toBeVisible();
+    const empty = page.locator(".board > .cell:not(.given)").first();
+    await empty.click();
+    await page.keyboard.press("1");
+    await expect(empty).toHaveAttribute("data-value", "1");
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Sudoku" })).toBeVisible();
   }
