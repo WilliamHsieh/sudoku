@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deriveAbility, firstAttempts, setColdStart } from "./ability.js";
 import { openCatalog } from "./catalog.js";
-import { selectPuzzle } from "./select.js";
+import { selectDailyPuzzle, selectPuzzle } from "./select.js";
 import { projectRecords } from "./records.js";
 import { attempt, catalogWith, puzzle, start } from "./test-fixtures.js";
 
@@ -319,7 +319,7 @@ describe("selection, gaps and exhaustion", () => {
         seed: "seed",
       })
     ).toEqual(first);
-    expect(first.ruleVersion).toBe("selection-v1");
+    expect(first.ruleVersion).toBe("selection-v2");
     expect(first.reason.detail).toBeTruthy();
   });
   it("prefers unseen, including when an earlier attempt is paused", () => {
@@ -559,7 +559,7 @@ describe("V1 evidence, filtering, and snapshots", () => {
     expect(result).toMatchObject({
       mode: "medium",
       candidateRange: { min: 26, max: 29 },
-      ruleVersion: "selection-v1",
+      ruleVersion: "selection-v2",
       catalogVersion: catalog.catalogVersion,
       seed: "snapshot",
       fallbackUsed: false,
@@ -590,5 +590,31 @@ describe("V1 evidence, filtering, and snapshots", () => {
     ).catalog;
     expect(deriveAbility({ ...base, catalog: next, records }).bands.medium.max).toBe(13);
     expect(records.every((a) => a.puzzle.ratingTenths === 15)).toBe(true);
+  });
+});
+
+describe("daily rating selection", () => {
+  it("uses the raw rating bands and gives the same board for a date across array order", async () => {
+    const reversed = (await openCatalog({ ...catalog, puzzles: [...catalog.puzzles].reverse() }))
+      .catalog;
+    const dates = Array.from({ length: 28 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`);
+    for (const [mode, min, max] of /** @type {const} */ ([
+      ["easy", 10, 12],
+      ["medium", 26, 29],
+      ["hard", 35, 38],
+    ])) {
+      for (const date of dates) {
+        const daily = selectDailyPuzzle(catalog, date, mode);
+        expect(daily.ratingTenths).toBeGreaterThanOrEqual(min);
+        expect(daily.ratingTenths).toBeLessThanOrEqual(max);
+        expect(selectDailyPuzzle(reversed, date, mode).id).toBe(daily.id);
+      }
+    }
+    expect(new Set(dates.map((date) => selectDailyPuzzle(catalog, date, "easy").id)).size).toBe(2);
+  });
+
+  it("uses the closest lower bucket when the daily range is empty", async () => {
+    const sparse = (await openCatalog(catalogWith([12, 34, 44]))).catalog;
+    expect(selectDailyPuzzle(sparse, "2026-12-01", "hard").ratingTenths).toBe(34);
   });
 });

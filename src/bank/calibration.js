@@ -4,8 +4,8 @@ export const CALIBRATION = Object.freeze({
   unlockInitialLevels: 3,
   unlockRequiredHintFreeSolves: 10,
   unlockMaxLevel: 8,
-  // Signed-off "1 2 3" reading: Easy starts at L1, Medium at L2, Hard at L3.
-  coldStartLevels: Object.freeze({ easy: 1, medium: 2, hard: 3 }),
+  // Raw Sukaku Explainer rating anchors in tenths, independent of UI levels.
+  coldStartRatings: Object.freeze({ easy: 10, medium: 26, hard: 32 }),
   // Other calibration values remain 待校準.
   promotionWindow: 5,
   independentRequired: 4,
@@ -23,5 +23,6 @@ export const CALIBRATION = Object.freeze({
   coldMediumAbove: 3,
   coldHardAbove: 6,
 });
+export const RAW_RATING_RULE_VERSION = "selection-v2";
 export const RULE_VERSION = "selection-v1";
 export const NO_FEEDBACK_POLICY = "ignore";

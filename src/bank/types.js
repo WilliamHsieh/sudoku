@@ -6,7 +6,7 @@
  * @typedef {{repo: string, gitSha: string, files: string[], license: string, grader: {name: string, version: string, settings: string}, verification: {method: string, version: string, url: string}, [key: string]: unknown}} Source
  * @typedef {{schema: 1, catalogVersion: string, source: Source, puzzles: Puzzle[], ratingIndex?: Record<string, string[]>, levelIndex?: Record<string, number[]>, [key: string]: unknown}} Catalog
  * @typedef {{min: number, max: number}} Band
- * @typedef {{kind: 'level', level: Level}|{kind: 'experience', mapsToLevel: Level}} ColdStart
+ * @typedef {{kind: 'level', level: Level}|{kind: 'experience', mapsToLevel: Level}|{kind: 'rating', ratingTenths: number}} ColdStart
  * @typedef {'independent_complete'|'hinted_complete'|'viewed_answer'|'gave_up'|'in_progress'|'paused'} Outcome
  * @typedef {'light'|'some_effort'|'struggle'} Feedback
  * @typedef {{candidateMode: string, [key: string]: string|boolean}} Settings

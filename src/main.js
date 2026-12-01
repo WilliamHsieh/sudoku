@@ -1,5 +1,7 @@
 import "./app.css";
 import "./themes.css";
+// The release plugin packages this archive for older offline clients.
+import "./puzzles.js";
 import { stripUpdateParam } from "./auto-update-browser.js";
 import { mount } from "svelte";
 import { prepareOffline } from "../offline/client.js";

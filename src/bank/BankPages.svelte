@@ -1,15 +1,17 @@
 <script>
-  import { puzzleData } from "../puzzles.js";
-  import { latestPuzzleDay, formatDay } from "../game/daily.js";
+  import { formatDay } from "../game/daily.js";
   import Icon from "../journal/Icon.svelte";
   import { formatTime } from "../store.js";
-  import { LEVELS, levelName, ratingRange, modeName, lockedMessage } from "./ui-copy.js";
+  import { LEVELS, levelName, modeName, lockedMessage } from "./ui-copy.js";
   import { showToast } from "../keypad-actions.js";
   import PuzzleList from "./PuzzleList.svelte";
+  import { selectDailyPuzzle } from "./select.js";
   /** @type {{bank: ReturnType<typeof import('./ui-session.svelte.js').createBankUI>, route: string, level: import('./types.js').Level, onnavigate: (route: string) => void, onlevel: (level: import('./types.js').Level) => void, onstart: (mode: import('./types.js').Mode, level?: import('./types.js').Level) => void, onresume: (id: string) => void, oncustom: () => void, ondaily: (puzzle: string, label:string) => void, onpuzzle: (item: ReturnType<ReturnType<typeof import('./ui-session.svelte.js').createBankUI>['list']>['items'][number]) => void}} */
   let { bank, route, level, onnavigate, onlevel, onstart, onresume, oncustom, ondaily, onpuzzle } =
     $props();
-  let dailyDate = $state(latestPuzzleDay(puzzleData, formatDay(new Date())));
+  const dailyModes = /** @type {const} */ (["easy", "medium", "hard"]);
+  const today = formatDay(new Date());
+  let dailyDate = $state(today);
   const highest = $derived(bank.unlock.maxOpenLevel);
   const count = $derived(Math.min(10, bank.unlock.perLevel[highest].hintFreeSolves));
   const custom = $derived(route === "custom");
@@ -40,7 +42,7 @@
           : route === "unfinished"
             ? "Unfinished"
             : route === "daily"
-              ? "NYT daily puzzles"
+              ? "Daily puzzles"
               : custom
                 ? "Custom puzzles"
                 : `Level ${level}`}
@@ -94,18 +96,21 @@
           aria-label="Puzzle date"
           type="date"
           bind:value={dailyDate}
-          min={Object.keys(puzzleData).sort()[0]}
-          max={Object.keys(puzzleData).sort().at(-1)}
+          max={today}
         /></label
       >
       <div class="sheet">
-        {#each ["Easy", "Medium", "Hard"] as name (name)}
+        {#each dailyModes as mode (mode)}
+          {@const puzzle =
+            bank.catalog && dailyDate && dailyDate <= today
+              ? selectDailyPuzzle(bank.catalog, dailyDate, mode)
+              : null}
           <button
             class="pick"
-            disabled={!puzzleData[dailyDate]?.[name.toLowerCase()]}
+            disabled={!puzzle}
             onclick={() =>
-              ondaily(puzzleData[dailyDate][name.toLowerCase()], `NYT ${dailyDate} · ${name}`)}
-            ><b>{name}</b></button
+              puzzle && ondaily(puzzle.digits, `Daily ${dailyDate} · L${puzzle.level}`)}
+            ><b>{modeName(mode)}</b>{#if puzzle}<span>L{puzzle.level}</span>{/if}</button
           >
         {/each}
       </div>
@@ -124,8 +129,8 @@
           >
             <button aria-disabled={n > highest} onclick={() => choose(n)}
               ><span class="n">L{n}</span><span class="copy"
-                ><span class="name">{levelName(n)}</span><span class="range">{ratingRange(n)}</span
-                >{#if n === highest && n < 8}<span class="prog"
+                ><span class="name">{levelName(n)}</span>{#if n === highest && n < 8}<span
+                    class="prog"
                     ><span class="pips" aria-hidden="true"
                       >{#each Array.from({ length: 10 }, (_, i) => i) as i (i)}<i
                           class:on={i < count}
@@ -383,12 +388,6 @@
     font-weight: 600;
     line-height: 1.3;
   }
-  .range {
-    font-size: 14px;
-    line-height: 1.3;
-    color: var(--ink2);
-    font-variant-numeric: tabular-nums;
-  }
   .lock {
     --ic: 18px;
     color: var(--ink2);
@@ -544,9 +543,6 @@
     }
     .levels .name {
       font-size: 18px;
-    }
-    .levels .range {
-      font-size: 15px;
     }
     .status {
       font-size: 16px;
