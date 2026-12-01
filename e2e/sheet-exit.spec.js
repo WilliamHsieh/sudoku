@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openBoard } from "./helpers.js";
+import { cell, openBoard } from "./helpers.js";
 import { decode } from "./painted-options.js";
 
 const viewport = { width: 390, height: 844 };
@@ -178,6 +178,8 @@ test("More keeps the header clear after view navigation", async ({ page }, testI
   // Install before app timers exist; mixing native and fake timer ticks changes the header.
   await page.clock.install();
   await openBoard(page);
+  await cell(page, 0).click();
+  await page.keyboard.press("4");
   await page.addStyleTag({
     content: ".top-strip { height: 47px !important } main { padding-top: 47px !important }",
   });
@@ -256,6 +258,8 @@ async function settleAnimations(page) {
 for (const kind of ["more"]) {
   test(`navigation during ${kind} exit completes dismissal`, async ({ page }, testInfo) => {
     await openBoard(page);
+    await cell(page, 0).click();
+    await page.keyboard.press("4");
     await page.locator(".header .dbtn").click();
     await settleAnimations(page);
     if (kind === "more") {
