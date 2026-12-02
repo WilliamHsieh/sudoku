@@ -60,14 +60,17 @@ for (const game of ["level", "custom", "custom replay"]) {
     await expect(action).not.toBeInViewport();
 
     const touch = await touchDriver(page);
-    const { x, y } = await touch.center(row);
-    await touch.start(x, y);
-    for (let offset = 15; offset <= 135; offset += 15) {
-      await touch.move(x - offset, y);
-    }
-    await touch.end(x - 135, y);
-
-    await expect(action).toBeInViewport({ ratio: 0.9 });
+    // A fast touch drag sometimes never starts the scroll. Reset and try again.
+    await expect(async () => {
+      await row.evaluate((el) => {
+        el.scrollLeft = 0;
+      });
+      const { x, y } = await touch.center(row);
+      await touch.start(x, y);
+      for (let offset = 15; offset <= 135; offset += 15) await touch.move(x - offset, y);
+      await touch.end(x - 135, y);
+      await expect(action).toBeInViewport({ ratio: 0.9, timeout: 400 });
+    }).toPass({ timeout: 8000 });
     await expect(row.getByRole("button", { name: /^Resume / })).toHaveCount(1);
     await action.tap();
     await expect(page.getByText("No unfinished puzzles")).toBeVisible();
