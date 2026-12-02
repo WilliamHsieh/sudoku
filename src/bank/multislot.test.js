@@ -270,6 +270,7 @@ it("old saves are read-through only, then migrate with the next normal write", a
   expect((await r.listSlots("player")).items).toEqual([
     {
       attemptId: "old",
+      startedAt: 1,
       updatedAt: 2,
       mode: "manual",
       level: 1,

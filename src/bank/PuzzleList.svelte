@@ -3,8 +3,9 @@
   import Icon from "../journal/Icon.svelte";
   import BoardPreview from "./BoardPreview.svelte";
   import { formatTime } from "../store.js";
+  import { parseDay } from "../journal/format.js";
   import { listTabs, tabItems } from "./list-tabs.js";
-  /** @typedef {{puzzle: {digits: string}, index: number, name: string, state: string, solvedAt: number | null, solveMs: number | null, bestMs?: number, active: {effectiveMs: number, updatedAt: number, answers: string | null} | null, openedAt?: number, playedAt?: number, source?: string | null}} Item */
+  /** @typedef {{puzzle: {digits: string}, index: number, name: string, state: string, solvedAt: number | null, solveMs: number | null, bestMs?: number, active: {effectiveMs: number, updatedAt: number, answers: string | null} | null, openedAt?: number, playedAt?: number, source?: string | null, puzzleDate?: string | null}} Item */
   /** @type {{list: {items: Item[], nextIndex: number | null}, custom: boolean, onpuzzle: (item: any) => void, onnew: () => void}} */
   let { list, custom, onpuzzle, onnew } = $props();
   let tab = $state("All");
@@ -34,7 +35,7 @@
     item.state === "replaying"
       ? `Previous ${time(item.bestMs)}`
       : custom
-        ? date(item.openedAt)
+        ? date(item.puzzleDate ? parseDay(item.puzzleDate) : item.openedAt)
         : date(item.solvedAt ?? item.active.updatedAt);
   /** Keep a tile clear of the dock (the info bar, or Next on open). @param {number} index */
   async function reveal(index) {

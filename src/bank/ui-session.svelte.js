@@ -60,14 +60,19 @@ export function createBankUI() {
         ...slots,
         ...customSlots
           .filter((s) => !s.completed && !s.unplayed)
-          .map((s) => ({
-            attemptId: s.attemptId,
-            updatedAt: s.updatedAt,
-            mode: "custom",
-            label: customItems.find((i) => i.puzzle.digits === s.puzzle)?.name,
-            level: 0,
-            effectiveMs: s.elapsed * 1000,
-          })),
+          .map((s) => {
+            const item = customItems.find((i) => i.puzzle.digits === s.puzzle);
+            return {
+              attemptId: s.attemptId,
+              startedAt: s.createdAt ?? s.updatedAt,
+              updatedAt: s.updatedAt,
+              mode: "custom",
+              label: item?.name,
+              puzzleDate: item?.puzzleDate,
+              level: 0,
+              effectiveMs: s.elapsed * 1000,
+            };
+          }),
       ].sort((a, b) => b.updatedAt - a.updatedAt);
     },
     get customItems() {
