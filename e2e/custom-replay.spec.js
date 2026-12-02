@@ -101,6 +101,21 @@ test("pasting a solved custom board opens its saved solve and replays it", async
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("button", { name: "Custom #1, Solved · 7:22" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "In progress 0" })).toBeVisible();
+  // A replay checkpoints on the first edit. Leaving after that edit, then pasting
+  // the same board, resumes the replay instead of opening the saved solve.
+  await page.getByRole("button", { name: "Custom #1, Solved · 7:22" }).click();
+  await page.getByRole("button", { name: "Replay", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Replay" }).click();
+  await page.locator(".board > .cell:not(.given)").first().click();
+  await page.keyboard.press("9");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Custom #1, Replaying · / })).toBeVisible();
+  await paste(page, data.puzzle.digits);
+  await expect(page.locator(".toast")).toHaveText(
+    "You've played this one. Picking up where you left off."
+  );
+  await expect(page.locator(".sv-view-panel")).toHaveCount(0);
+  await expect(page.locator(".header .t1")).toHaveText("Custom #1");
 });
 
 test("pasting a board mid-replay resumes the replay", async ({ page }) => {
