@@ -466,8 +466,9 @@ export function createRecorder(options = {}) {
       const result = await unfinishedSlots(playerId);
       const items = result.items
         .filter((item) => item.resumable)
-        .map(({ attemptId, updatedAt, mode, level, effectiveMs, answers }) => ({
+        .map(({ attemptId, startedAt, updatedAt, mode, level, effectiveMs, answers }) => ({
           attemptId,
+          startedAt,
           updatedAt,
           mode,
           level,

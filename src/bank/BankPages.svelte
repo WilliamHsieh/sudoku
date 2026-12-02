@@ -158,6 +158,8 @@
       <ul class="unfinished">
         {#each bank.slots as slot (slot.attemptId)}
           {@const name = ("label" in slot && slot.label) || modeName(slot.mode, slot.level)}
+          {@const dateLabel =
+            "puzzleDate" in slot && slot.puzzleDate ? "" : `${date(slot.startedAt)} · `}
           <li>
             <div class="uf-swipe">
               <button
@@ -167,8 +169,8 @@
                   if (row?.scrollLeft > 0) row.scrollLeft = 0;
                   else onresume(slot.attemptId);
                 }}
-                ><span class="uf-title">Resume {date(slot.updatedAt)} · {name}</span><span
-                  class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span
+                ><span class="uf-title">Resume {dateLabel}{name}</span><span class="uf-time"
+                  >{formatTime(Math.floor(slot.effectiveMs / 1000))}</span
                 ><span class="well"><Icon name="play" /></span></button
               >
               <button
