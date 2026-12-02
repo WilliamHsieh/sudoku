@@ -96,7 +96,7 @@ test.describe("dates in Unfinished", () => {
     await seed(page, { mode: "medium" });
     await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    const saved = page.getByRole("button", { name: "Resume Nov 11 · Medium", exact: true });
+    const saved = page.getByText("Resume Nov 11 · Medium", { exact: true });
     await saved.click();
     await expect(page.locator(".board")).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -112,7 +112,7 @@ test.describe("dates in Unfinished", () => {
       await seed(page, { customBoards: [{ state: "in_progress", label }] });
       await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
       await page.getByRole("button", { name: /Unfinished/ }).click();
-      const saved = page.getByRole("button", { name: `Resume ${label}`, exact: true });
+      const saved = page.getByText(`Resume ${label}`, { exact: true });
       await saved.click();
       const back = page.getByRole("button", { name: "Back", exact: true });
       await expect(page.locator(".header .t1")).toHaveText(label);
