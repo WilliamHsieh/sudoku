@@ -66,7 +66,7 @@ export function createRecorder(options = {}) {
   let finished = false;
   let begun = false;
   let settings = "auto";
-  /** @type {{work: () => void, migrateBefore: boolean}[]} */
+  /** @type {{work: (current: ReturnType<typeof readSaves>) => void, migrateBefore: boolean}[]} */
   const jobs = [];
   /** @type {Promise<void> | null} */
   let draining = null;
@@ -179,7 +179,7 @@ export function createRecorder(options = {}) {
         while (jobs.length) {
           const current = readSaves(records());
           if (current.migration && jobs[0].migrateBefore) writeSaves(current);
-          jobs[0].work();
+          jobs[0].work(current);
           jobs.shift();
         }
       })
@@ -196,6 +196,7 @@ export function createRecorder(options = {}) {
     }
     return draining;
   }
+  /** @param {(current: ReturnType<typeof readSaves>) => void} work */
   function enqueue(work, migrateBefore = true) {
     // Deletions fold pending migration into their final verified store write.
     jobs.push({ work, migrateBefore });
@@ -208,7 +209,8 @@ export function createRecorder(options = {}) {
     const id = `${attemptId}:${uuid()}`;
     const running = !paused && ["time", "hint", "settings", "complete"].includes(type);
     let originalAt;
-    enqueue(() => {
+    enqueue((current) => {
+      if (current.store.abandoned.includes(attemptId)) throw new Error("Bank slot was abandoned");
       const log = records();
       // A prior write may have succeeded before its verification read failed.
       // Its exact stored payload is already accepted; do not rewrite its timestamp.
@@ -228,7 +230,7 @@ export function createRecorder(options = {}) {
         return;
       }
       let attempt = projectRecords(log).find((a) => a.attemptId === attemptId);
-      originalAt ??= now();
+      originalAt ??= type === "start" ? startedAt : now();
       const at = Math.max(1, originalAt, attempt?.updatedAt ?? 0);
       if (running && attempt?.outcome === "paused") {
         const last = log.events.filter((event) => event.attemptId === attemptId).at(-1);
@@ -312,7 +314,7 @@ export function createRecorder(options = {}) {
     const next = Math.max(effectiveMs, offset + elapsed * 1000);
     if (next === effectiveMs) return;
     effectiveMs = next;
-    event("time", { effectiveMs });
+    if (begun) event("time", { effectiveMs });
   }
   function save(snapshot, elapsed) {
     if (!meta || finished) return;
@@ -419,11 +421,11 @@ export function createRecorder(options = {}) {
                   : "missing_slot",
           };
         });
-        return { ok: true, items, count: items.length };
+        return { ok: true, items, count: items.length, abandonedIds: current.store.abandoned };
       });
     } catch (error) {
       fail(error);
-      return { ok: false, code: "read_failed", items: [], count: 0 };
+      return { ok: false, code: "read_failed", items: [], count: 0, abandonedIds: [] };
     }
   }
   function removeCompleted(attemptId) {
@@ -479,6 +481,10 @@ export function createRecorder(options = {}) {
           result = { ok: false, code: "identity_mismatch" };
           return;
         }
+        if (isTerminal(attempt)) {
+          result = { ok: false, code: "attempt_finished" };
+          return;
+        }
         const current = readSaves(log);
         if (!current.store.abandoned.includes(attemptId)) {
           delete current.store.slots[attemptId];
@@ -495,6 +501,7 @@ export function createRecorder(options = {}) {
       if (begun) return;
       begun = true;
       event(resumed ? "resume" : "start", resumed ? {} : { start: meta });
+      if (!resumed && effectiveMs) event("time", { effectiveMs });
     },
     save,
     time,

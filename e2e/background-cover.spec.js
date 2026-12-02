@@ -366,6 +366,8 @@ for (const signal of ["blur", "visibilitychange", "pagehide", "freeze"]) {
       if (view === "fresh home") await page.goto("./");
       else if (view === "loaded home") {
         await openBoard(page);
+        await cell(page, 0).click();
+        await page.keyboard.press("4");
         await page.locator(".dbtn").click();
         await expect(page.locator(".bank-pages")).toBeVisible();
       } else {

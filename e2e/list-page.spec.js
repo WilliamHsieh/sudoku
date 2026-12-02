@@ -114,6 +114,8 @@ for (const width of [390, 1280])
         .click();
       await expect(page.locator(".sv-view-panel")).toHaveCount(0);
       await expect(page.locator(".header .t1")).toHaveText(nytLabel);
+      await page.locator(".board > .cell:not(.given)").first().click();
+      await page.keyboard.press("9");
       await page.getByRole("button", { name: "Back", exact: true }).click();
       const nytReplay = page.getByRole("button", { name: /^NYT Hard, Replaying · / });
       await expect(nytReplay.locator(".meta .s + span")).toHaveText("Previous 7:22");

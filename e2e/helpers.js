@@ -256,14 +256,21 @@ export async function aimFirstNoteIn(page, want) {
   return hit;
 }
 
-/** Leave and Resume through the bank list; the selected cell clears on leaving. */
+/** Reopen the Custom board after leaving clears the selected cell. */
 export async function clearSelection(page) {
   await page.locator(".dbtn").click();
-  await page.getByRole("button", { name: /Unfinished/ }).click();
-  await page
-    .getByRole("button", { name: /Resume/ })
-    .first()
-    .click();
+  await expect(page.locator(".bank-pages")).toBeVisible();
+  const unfinished = page.getByRole("button", { name: /Unfinished/ });
+  if (await unfinished.isVisible()) {
+    await unfinished.click();
+    await page
+      .getByRole("button", { name: /Resume/ })
+      .first()
+      .click();
+  } else {
+    await page.getByRole("button", { name: "Custom puzzle", exact: true }).click();
+    await page.getByRole("button", { name: /^Custom #\d+, Unsolved$/ }).click();
+  }
   await page
     .locator(".play")
     .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));

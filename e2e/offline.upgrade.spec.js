@@ -15,7 +15,7 @@ async function enter(page) {
   await expect(start(page)).toBeVisible();
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem("sudoku-bank-custom-v1");
-    return raw && Object.values(JSON.parse(raw).slots).some((s) => !s.completed);
+    return raw && Object.values(JSON.parse(raw).slots).some((s) => !s.completed && !s.unplayed);
   });
   if (saved || (await page.getByRole("button", { name: /Unfinished/ }).isVisible()))
     await resumeFromHome(page);

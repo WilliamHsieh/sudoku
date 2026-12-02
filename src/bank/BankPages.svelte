@@ -6,9 +6,20 @@
   import { showToast } from "../keypad-actions.js";
   import PuzzleList from "./PuzzleList.svelte";
   import { selectDailyPuzzle } from "./select.js";
-  /** @type {{bank: ReturnType<typeof import('./ui-session.svelte.js').createBankUI>, route: string, level: import('./types.js').Level, onnavigate: (route: string) => void, onlevel: (level: import('./types.js').Level) => void, onstart: (mode: import('./types.js').Mode, level?: import('./types.js').Level) => void, onresume: (id: string) => void, oncustom: () => void, ondaily: (puzzle: string, label:string) => void, onpuzzle: (item: ReturnType<ReturnType<typeof import('./ui-session.svelte.js').createBankUI>['list']>['items'][number]) => void}} */
-  let { bank, route, level, onnavigate, onlevel, onstart, onresume, oncustom, ondaily, onpuzzle } =
-    $props();
+  /** @type {{bank: ReturnType<typeof import('./ui-session.svelte.js').createBankUI>, route: string, level: import('./types.js').Level, onnavigate: (route: string) => void, onlevel: (level: import('./types.js').Level) => void, onstart: (mode: import('./types.js').Mode, level?: import('./types.js').Level) => void, onresume: (id: string) => void, ondiscard: (id: string) => void, oncustom: () => void, ondaily: (puzzle: string, label:string) => void, onpuzzle: (item: ReturnType<ReturnType<typeof import('./ui-session.svelte.js').createBankUI>['list']>['items'][number]) => void}} */
+  let {
+    bank,
+    route,
+    level,
+    onnavigate,
+    onlevel,
+    onstart,
+    onresume,
+    ondiscard,
+    oncustom,
+    ondaily,
+    onpuzzle,
+  } = $props();
   const dailyModes = /** @type {const} */ (["easy", "medium", "hard"]);
   const today = formatDay(new Date());
   let dailyDate = $state(today);
@@ -145,17 +156,31 @@
   {:else if route === "unfinished"}
     <div class="page">
       <ul class="unfinished">
-        {#each bank.slots as slot (slot.attemptId)}<li>
-            <button class="uf" onclick={() => onresume(slot.attemptId)}
-              ><span class="uf-title"
-                >Resume {date(slot.updatedAt)} · {("label" in slot && slot.label) ||
-                  modeName(slot.mode, slot.level)}</span
-              ><span class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span><span
-                class="well"><Icon name="play" /></span
-              ></button
-            >
-          </li>{/each}
+        {#each bank.slots as slot (slot.attemptId)}
+          {@const name = ("label" in slot && slot.label) || modeName(slot.mode, slot.level)}
+          <li>
+            <div class="uf-swipe">
+              <button
+                class="uf"
+                onclick={(event) => {
+                  const row = event.currentTarget.parentElement;
+                  if (row?.scrollLeft > 0) row.scrollLeft = 0;
+                  else onresume(slot.attemptId);
+                }}
+                ><span class="uf-title">Resume {date(slot.updatedAt)} · {name}</span><span
+                  class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span
+                ><span class="well"><Icon name="play" /></span></button
+              >
+              <button
+                class="uf-delete"
+                aria-label={`Delete unfinished ${name}`}
+                onclick={() => ondiscard(slot.attemptId)}>Delete</button
+              >
+            </div>
+          </li>
+        {/each}
       </ul>
+      {#if !bank.slots.length}<p class="status" role="status">No unfinished puzzles</p>{/if}
     </div>
   {:else if list}
     <PuzzleList {list} {custom} {onpuzzle} onnew={oncustom} />
@@ -436,7 +461,30 @@
   .unfinished li:last-child {
     border-bottom: 1px solid var(--hair);
   }
+  .uf-swipe {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .uf-swipe::-webkit-scrollbar {
+    display: none;
+  }
+  .uf-delete {
+    flex: 0 0 88px;
+    scroll-snap-align: end;
+    color: white;
+    background: #c92c28;
+    font-weight: 600;
+  }
+  .uf-delete:focus-visible {
+    outline-color: white;
+  }
   .uf {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto 30px;
     align-items: center;

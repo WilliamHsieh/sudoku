@@ -84,6 +84,9 @@ it("a held Update flush times out once and late completion cannot reload again",
   const game = createGame({ storage, locks: lock, onError: vi.fn() });
   games.push(game);
   await game.startBank(await meta());
+  game.setNotesMode("manual");
+  game.toggleNote(80, 9);
+  await game.flushProgress(true);
   held = true;
   timer.set(4);
   const reload = vi.fn();

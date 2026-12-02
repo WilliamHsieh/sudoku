@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { finish, seed, solved } from "./bank-fixture.js";
+import { openBoard } from "./helpers.js";
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 
@@ -61,6 +62,8 @@ for (const [time, shown, line] of [
     const confirm = page.getByRole("alertdialog");
     await expect(confirm).toContainText(`When you finish, your new time replaces ${shown}`);
     await confirm.getByRole("button", { name: "Replay", exact: true }).click();
+    await page.locator(".board > .cell:not(.given)").first().click();
+    await page.keyboard.press("9");
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(replaying).toContainText(`Previous ${shown}`);
   });
@@ -96,11 +99,23 @@ test("pasting a solved custom board opens its saved solve and replays it", async
   await expect(page.locator(".board > .cell")).toHaveCount(81);
   await expect(page.locator(".header .t1")).toHaveText("Custom #1");
   await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Custom #1, Solved · 7:22" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "In progress 0" })).toBeVisible();
+  // A replay checkpoints on the first edit. Leaving after that edit, then pasting
+  // the same board, resumes the replay instead of opening the saved solve.
+  await page.getByRole("button", { name: "Custom #1, Solved · 7:22" }).click();
+  await page.getByRole("button", { name: "Replay", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Replay" }).click();
+  await page.locator(".board > .cell:not(.given)").first().click();
+  await page.keyboard.press("9");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Custom #1, Replaying · / })).toBeVisible();
   await paste(page, data.puzzle.digits);
   await expect(page.locator(".toast")).toHaveText(
     "You've played this one. Picking up where you left off."
   );
   await expect(page.locator(".sv-view-panel")).toHaveCount(0);
+  await expect(page.locator(".header .t1")).toHaveText("Custom #1");
 });
 
 test("pasting a board mid-replay resumes the replay", async ({ page }) => {
@@ -112,4 +127,24 @@ test("pasting a board mid-replay resumes the replay", async ({ page }) => {
   await expect(page.locator(".sv-view-panel")).toHaveCount(0);
   await expect(page.locator(".header .t1")).toHaveText("Custom #1");
   await expect(page.locator("#header-time")).toHaveText("2:05");
+});
+
+test("an unedited custom game keeps the puzzle without a resumable attempt", async ({ page }) => {
+  await openBoard(page);
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await back.click();
+  await expect(page.getByRole("button", { name: /Unfinished/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Custom puzzle", exact: true }).click();
+  const saved = page.getByRole("button", { name: "Custom #1, Unsolved" });
+  await expect(saved).toBeVisible();
+  await expect(page.getByRole("tab", { name: "In progress 0" })).toBeVisible();
+  await saved.click();
+  const empty = page.locator(".board > .cell:not(.given)").first();
+  await empty.click();
+  await page.keyboard.press("4");
+  await expect(empty).toHaveAttribute("data-value", "4");
+  await back.click();
+  await expect(page.getByRole("button", { name: /^Custom #1, In progress/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "In progress 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Custom #2,/ })).toHaveCount(0);
 });

@@ -1,3 +1,4 @@
+import { SvelteSet } from "svelte/reactivity";
 import { loadPublished } from "./loadPublished.js";
 import { readRecords, projectRecords } from "./records.js";
 import { readUnlockState, persistUnlockState } from "./unlock-storage.js";
@@ -35,10 +36,11 @@ export function createBankUI() {
       throw new Error("Saved player identity does not match.");
     const saved = readUnlockState(localStorage, PLAYER_ID);
     if (saved.status === "unreadable") throw new Error("Could not read unlocked levels.");
-    attempts = all;
-    unlock = projectPlayerUnlock(all, saved.state ?? {});
     const list = await recorder.listSlots(PLAYER_ID);
     if (!list.ok) throw new Error("Could not read unfinished games.");
+    const abandoned = new SvelteSet(list.abandonedIds);
+    attempts = all.filter((attempt) => !abandoned.has(attempt.attemptId));
+    unlock = projectPlayerUnlock(attempts, saved.state ?? {});
     slots = list.items;
     customSlots = await custom.all();
     loaded = true;
@@ -57,7 +59,7 @@ export function createBankUI() {
       return [
         ...slots,
         ...customSlots
-          .filter((s) => !s.completed)
+          .filter((s) => !s.completed && !s.unplayed)
           .map((s) => ({
             attemptId: s.attemptId,
             updatedAt: s.updatedAt,

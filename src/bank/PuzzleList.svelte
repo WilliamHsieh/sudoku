@@ -110,7 +110,11 @@
               ><span
                 ><b>{title}</b><span class="s">{status(item)}</span><span>{sub(item)}</span></span
               ><span class="st"
-                ><Icon name={item.state === "in_progress" ? "circle-play" : "circle-check"} /></span
+                ><Icon
+                  name={item.state === "unsolved" || item.state === "in_progress"
+                    ? "circle-play"
+                    : "circle-check"}
+                /></span
               ></span
             ></button
           >{/each}

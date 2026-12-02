@@ -115,5 +115,5 @@ test("bank slots resume and new personalized puzzles start fully offline", async
   await page.getByRole("button", { name: /^Easy / }).click();
   await expect(page.locator(".board > .cell")).toHaveCount(81);
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(page.getByRole("button", { name: /Unfinished/ })).toContainText("2");
+  await expect(page.getByRole("button", { name: /Unfinished/ })).toContainText("1");
 });

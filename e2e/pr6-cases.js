@@ -690,6 +690,8 @@ export function registerPr6Tests(opts = {}) {
 
   test("reduced motion resumes instantly", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await cell(page, 0).click();
+    await page.keyboard.press("4");
     await page.reload();
     if ((await page.locator(".board > .cell").count()) === 0) await resumeFromHome(page);
     await expect(page.locator(".board > .cell")).toHaveCount(81);
@@ -814,6 +816,8 @@ export function registerPr6Tests(opts = {}) {
   });
 
   test("Unfinished resumes a hidden game silently", async ({ page }) => {
+    await cell(page, 0).click();
+    await page.keyboard.press("4");
     await page.clock.runFor(2_000);
     await expect(page.locator("#header-time .time")).toHaveText("0:02");
     await page.locator(".dbtn").click();
