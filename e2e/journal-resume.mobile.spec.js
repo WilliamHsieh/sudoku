@@ -88,3 +88,40 @@ for (const game of ["level", "custom", "custom replay"]) {
     }
   });
 }
+
+test.describe("dates in Unfinished", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+
+  test("resuming a dated bank game keeps its original start day", async ({ page }) => {
+    await seed(page, { mode: "medium" });
+    await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
+    await page.getByRole("button", { name: /Unfinished/ }).click();
+    const saved = page.getByRole("button", { name: "Resume Nov 11 · Medium", exact: true });
+    await saved.click();
+    await expect(page.locator(".board")).toBeVisible();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(saved).toBeVisible();
+    await expect(page.getByRole("button", { name: /Resume Dec 2/ })).toHaveCount(0);
+  });
+
+  for (const [label, title] of [
+    ["Daily 2026-11-02 · L3", "Daily L3"],
+    ["NYT 2026-11-02 · Hard", "NYT Hard"],
+  ]) {
+    test(`resuming ${title} keeps its puzzle date in both lists`, async ({ page }) => {
+      await seed(page, { customBoards: [{ state: "in_progress", label }] });
+      await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
+      await page.getByRole("button", { name: /Unfinished/ }).click();
+      const saved = page.getByRole("button", { name: `Resume ${label}`, exact: true });
+      await saved.click();
+      const back = page.getByRole("button", { name: "Back", exact: true });
+      await expect(page.locator(".header .t1")).toHaveText(label);
+      await back.click();
+      await expect(saved).toBeVisible();
+      await back.click();
+      await page.getByRole("button", { name: "Custom puzzle", exact: true }).click();
+      const card = page.getByRole("button", { name: new RegExp(`^${title}, In progress · `) });
+      await expect(card.locator(".meta .s + span")).toHaveText("Nov 2");
+    });
+  }
+});
