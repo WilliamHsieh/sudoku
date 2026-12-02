@@ -114,11 +114,10 @@ test.describe("dates in Unfinished", () => {
       await page.getByRole("button", { name: /Unfinished/ }).click();
       const saved = page.getByText(`Resume ${label}`, { exact: true });
       await saved.click();
-      const back = page.getByRole("button", { name: "Back", exact: true });
       await expect(page.locator(".header .t1")).toHaveText(label);
-      await back.click();
+      await page.locator(".header").getByRole("button", { name: "Back", exact: true }).click();
       await expect(saved).toBeVisible();
-      await back.click();
+      await page.locator(".bank-pages").getByRole("button", { name: "Back", exact: true }).click();
       await page.getByRole("button", { name: "Custom puzzle", exact: true }).click();
       const card = page.getByRole("button", { name: new RegExp(`^${title}, In progress · `) });
       await expect(card.locator(".meta .s + span")).toHaveText("Nov 2");
