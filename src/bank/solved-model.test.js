@@ -26,10 +26,9 @@ describe("signed solved variants", () => {
     const m = model(Array.from({ length: 10 }, (_, i) => win(i + 1)));
     expect(m.third.value).toBe("L4");
     expect(m.result.justUnlockedLevel).toBe(4);
-    expect(m.label).toBe("Next: L4");
   });
   it.each(/** @type {import("./types.js").Mode[]} */ (["easy", "medium", "hard"]))(
-    "S3/S8 %s shows puzzle level, streak, same-mode next; hinted has no feeling",
+    "S3/S8 %s shows puzzle level, streak; hinted has no feeling",
     (mode) => {
       for (const hint of [false, true]) {
         const m = model([win(1, 32, mode, hint)]);
@@ -60,13 +59,12 @@ describe("signed solved variants", () => {
     expect(m.newBest).toBe(false);
     expect(m.third.value).toBe("1");
   });
-  it("S5 custom has no stats or feedback and returns to Custom puzzles", () => {
+  it("S5 custom has no stats or feedback", () => {
     expect(customSolvedModel(402)).toMatchObject({
       third: null,
       feeling: false,
       streak: 0,
       lastDelta: null,
-      label: "Custom puzzles",
     });
     expect(customSolvedModel(402, -42).lastDelta).toBe(-42);
     expect(customSolvedModel(490, 0).lastDelta).toBe(0);

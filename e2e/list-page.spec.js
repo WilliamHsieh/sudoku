@@ -1,6 +1,6 @@
 // Shared E list page: level number wall + info bar, preview cards, and the Custom source.
 import { test, expect } from "@playwright/test";
-import { seed, openList, solved } from "./bank-fixture.js";
+import { seed, openList, finish } from "./bank-fixture.js";
 
 const cards = (page) => page.locator(".cd .meta b");
 
@@ -124,8 +124,11 @@ for (const width of [390, 1280])
     });
 
     test("a first Custom solve returns to the list with the solved card", async ({ page }) => {
-      await solved(page, { custom: true });
-      await page.getByRole("button", { name: "Custom puzzles" }).click();
+      const data = await seed(page, { custom: true });
+      await page.getByRole("button", { name: "Custom puzzle", exact: true }).click();
+      await page.getByRole("button", { name: /^Custom #1, In progress/ }).click();
+      await finish(page, data);
+      await page.getByRole("button", { name: "Done", exact: true }).click();
       await page.getByRole("tab", { name: "Solved 1" }).click();
       await expect(page.getByRole("button", { name: /^Custom #1, Solved · / })).toBeVisible();
     });

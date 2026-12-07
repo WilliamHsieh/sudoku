@@ -23,7 +23,7 @@
   import PlayHeader from "./PlayHeader.svelte";
   import BankPages from "./bank/BankPages.svelte";
   import { createBankUI, PLAYER_ID } from "./bank/ui-session.svelte.js";
-  import { modeName, levelName } from "./bank/ui-copy.js";
+  import { levelName } from "./bank/ui-copy.js";
   import CustomPuzzleEditor from "./custom/CustomPuzzleEditor.svelte";
   import CustomDraftHeader from "./custom/CustomDraftHeader.svelte";
   import { parsePuzzleInput } from "./custom/puzzle-input.js";
@@ -659,11 +659,6 @@
     const id = setTimeout(() => (controlsGone = true), playUi.reduced ? 120 : 260);
     return () => clearTimeout(id);
   });
-  function nextSolved() {
-    if (!resultModel) return;
-    if (!resultModel.result) void navigate("custom");
-    else void startBank(resultModel.nextMode, resultModel.nextLevel);
-  }
   async function saveFeeling(feedback) {
     if (!resultModel?.attemptId) return false;
     try {
@@ -674,9 +669,6 @@
       return false;
     }
   }
-  const resumeTarget = $derived(
-    bank.slots.find((slot) => slot.attemptId !== resultModel?.attemptId)
-  );
   let solvedDelay = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
   const singlesCount = $derived(game.singles.length);
 
@@ -854,6 +846,8 @@
     // digits), arrows, Backspace/Delete/0, undo/redo (Ctrl/Cmd Z, Shift Z, Ctrl Y),
     // Tab autofill, Shift digit lock, Space/Enter locked input, Escape and P.
     if (game.solved && !showPages) {
+      // WebKit treats an unhandled Backspace as browser Back, even after solving.
+      if (e.key === "Backspace") e.preventDefault();
       if (
         solvedScreen &&
         !game.journalView &&
@@ -862,7 +856,7 @@
         (document.activeElement === document.body || document.activeElement?.id === "sv-h")
       ) {
         e.preventDefault();
-        nextSolved();
+        void leavePlay();
       }
       return;
     }
@@ -1411,12 +1405,8 @@
         {:else if solvedScreen && resultModel}<BankSolved
             model={resultModel}
             reduced={playUi.reduced}
-            onnext={nextSolved}
+            ondone={leavePlay}
             onfeedback={saveFeeling}
-            resumeLabel={resumeTarget
-              ? `Resume · ${("label" in resumeTarget && resumeTarget.label) || modeName(resumeTarget.mode, resumeTarget.level)}`
-              : ""}
-            onresume={() => resumeTarget && resumeBank(resumeTarget.attemptId)}
           />{/if}
         {#if !controlsGone}
           <div

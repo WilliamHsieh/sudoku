@@ -10,9 +10,9 @@ for (const theme of ["light", "dark", "paper", "dim", "sage"])
       await solved(page, { count: 1, mode: "easy" });
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(page.locator(".sv-panel dt")).toHaveCount(3);
-      const ink = await page.locator(".sv-next").evaluate((el) => getComputedStyle(el).color);
+      const ink = await page.locator(".sv-done").evaluate((el) => getComputedStyle(el).color);
       const bg = await page
-        .locator(".sv-next")
+        .locator(".sv-done")
         .evaluate((el) => getComputedStyle(el).backgroundColor);
       expect(ink).not.toBe(bg);
       await expect(page.locator(".game-controls")).toHaveCount(0);
@@ -53,5 +53,5 @@ test("custom solved panel has no stats, feelings or More custom row", async ({ p
   await expect(page.locator(".header .t1")).toHaveText("Custom #1");
   await expect(page.locator(".sv-panel dl")).toHaveCount(0);
   await expect(page.locator(".sv-feel")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Custom puzzles" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
 });

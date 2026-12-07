@@ -4,14 +4,13 @@
   import DiffLabel from "../journal/DiffLabel.svelte";
   import { formatTime } from "../store.js";
   import { spokenTime } from "../solved.js";
-  /** @type {{model: ReturnType<typeof import('./solved-model.js').bankSolvedModel> | ReturnType<typeof import('./solved-model.js').customSolvedModel>, reduced: boolean, onnext: () => void, onfeedback: (feedback: import('./types.js').Feedback | undefined) => Promise<boolean>, resumeLabel?: string, onresume: () => void}} */
-  let { model, reduced, onnext, onfeedback, resumeLabel = "", onresume } = $props();
+  /** @type {{model: ReturnType<typeof import('./solved-model.js').bankSolvedModel> | ReturnType<typeof import('./solved-model.js').customSolvedModel>, reduced: boolean, ondone: () => void, onfeedback: (feedback: import('./types.js').Feedback | undefined) => Promise<boolean>}} */
+  let { model, reduced, ondone, onfeedback } = $props();
   let feedback = $state(/** @type {import('./types.js').Feedback | undefined} */ (undefined));
   let feedbackPending = $state(false);
   const feelings = /** @type {[import('./types.js').Feedback,string][]} */ ([
-    ["light", "輕鬆"],
-    ["some_effort", "花了一點力氣"],
-    ["struggle", "很吃力"],
+    ["light", "Easy"],
+    ["struggle", "Tough"],
   ]);
   onMount(() => {
     const id = setTimeout(
@@ -96,11 +95,9 @@
         </div>
       </div>{/if}
     <div class="sv-actions">
-      <button class="sv-next" onclick={onnext}
-        ><Icon name="play" /><span>{model.label}</span><kbd aria-hidden="true">Enter</kbd></button
-      >{#if resumeLabel}<button class="sv-resume" onclick={onresume}
-          ><Icon name="history" />{resumeLabel}</button
-        >{/if}
+      <button class="sv-done" onclick={ondone}
+        ><span>Done</span><kbd aria-hidden="true">Enter</kbd></button
+      >
     </div>
   </div>
 </section>
@@ -228,32 +225,21 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  .sv-next {
+  .sv-done {
     height: 48px;
     background: var(--blue);
     color: var(--on-accent);
     padding: 0 8px;
   }
-  .sv-next > span {
+  .sv-done > span {
     line-height: 1.5;
     white-space: nowrap;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .sv-next > :global(svg) {
-    flex-shrink: 0;
-  }
-  .sv-next:hover {
+  .sv-done:hover {
     background: var(--blue-d);
-  }
-  .sv-resume {
-    height: 44px;
-    background: transparent;
-    color: var(--blue);
-  }
-  .sv-resume:hover {
-    background: var(--neutral-2);
   }
   kbd {
     display: none;
@@ -339,16 +325,10 @@
       margin-top: 18px;
       gap: 7px;
     }
-    .sv-next {
+    .sv-done {
       height: 56px;
       border-radius: 11px;
       --ic: 18px;
-    }
-    .sv-resume {
-      height: 46px;
-      border-radius: 9px;
-      font-size: 15px;
-      --ic: 16px;
     }
     kbd {
       display: inline;
