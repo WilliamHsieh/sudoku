@@ -25,7 +25,6 @@ export function bankSolvedModel(attempts, attemptId, previous) {
     : null;
   const newBest =
     prior.length > 0 && time < Math.min(...prior.map((a) => Math.floor(a.effectiveMs / 1000)));
-  const nextLevel = result.justUnlockedLevel ?? result.level;
   const third = emh
     ? { label: "puzzle level", value: `L${result.level}`, unlocked: false }
     : result.justUnlockedLevel
@@ -52,9 +51,6 @@ export function bankSolvedModel(attempts, attemptId, previous) {
     streak: emh ? dayStreak(attempts, { now: attempt.endedAt }).current : 0,
     feeling: !attempt.hintUsed && !attempt.answerRevealed,
     feedback: attempt.feedback,
-    nextMode: attempt.mode,
-    nextLevel,
-    label: `Next: ${emh ? modeName(attempt.mode, result.level) : `L${nextLevel}`}`,
   };
 }
 /** @param {number} time @param {number | null} [lastDelta] seconds vs the previous solve of this board */
@@ -71,8 +67,5 @@ export function customSolvedModel(time, lastDelta = null) {
     feeling: false,
     feedback: undefined,
     lastDelta,
-    nextMode: "manual",
-    nextLevel: 3,
-    label: "Custom puzzles",
   };
 }

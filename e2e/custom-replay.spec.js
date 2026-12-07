@@ -14,13 +14,15 @@ async function paste(page, digits) {
   await page.getByRole("button", { name: "Start puzzle" }).click();
 }
 
-test("first custom solve returns to Custom puzzles without a comparison line", async ({ page }) => {
+test("first custom solve returns to its Unfinished entry page without a comparison line", async ({
+  page,
+}) => {
   await solved(page, { custom: true });
   await expect(page.locator(".header .t1")).toHaveText("Custom #1");
   await expect(page.locator(".sv-last")).toHaveCount(0);
-  await page.getByRole("button", { name: "Custom puzzles" }).click();
-  await expect(page.getByRole("heading", { name: "Custom puzzles" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Custom #1, Solved · / })).toBeVisible();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Unfinished", exact: true })).toBeVisible();
+  await expect(page.locator(".board")).toHaveCount(0);
 });
 
 for (const [time, shown, line] of [
@@ -51,10 +53,10 @@ for (const [time, shown, line] of [
     if (time === 490) await expect(page.locator(".sv-last.slower")).toHaveCount(0);
     await expect
       .poll(() =>
-        page.locator(".sv-next > span").evaluate((span) => span.scrollHeight - span.clientHeight)
+        page.locator(".sv-done > span").evaluate((span) => span.scrollHeight - span.clientHeight)
       )
       .toBeLessThanOrEqual(0);
-    await page.getByRole("button", { name: "Custom puzzles" }).click();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
     await page.getByRole("button", { name: `Custom #1, Solved · ${shown}`, exact: true }).click();
     await expect(savedHeading).toHaveText(firstSolvedOn);
     await expect(page.locator(".sv-view-panel .hero")).toHaveText(shown);

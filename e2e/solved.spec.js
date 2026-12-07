@@ -1,15 +1,15 @@
 import { test, expect } from "@playwright/test";
-import { solved, resumeTarget } from "./bank-fixture.js";
+import { solved, resumeTarget, seed, openList, openTile, finish } from "./bank-fixture.js";
 
 for (const width of [390, 1280]) {
-  test(`bank result layout, feedback and Next at ${width}`, async ({ page }) => {
+  test(`bank result layout, feedback and Done at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await solved(page, { count: 6 });
     await expect(page.locator(".sv-panel dt")).toHaveText(["vs average", "unlock L4"]);
     await expect(page.locator(".sv-panel dd").last()).toHaveText("7/10");
-    await expect(page.getByRole("button", { name: "Next: L3" })).toBeVisible();
-    await page.getByRole("button", { name: "輕鬆", exact: true }).click();
-    await expect(page.getByRole("button", { name: "輕鬆", exact: true })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Easy", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Easy", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
@@ -23,15 +23,41 @@ for (const width of [390, 1280]) {
         )
       )
       .toBe("light");
-    await page.getByRole("button", { name: "輕鬆", exact: true }).click();
-    await expect(page.getByRole("button", { name: "輕鬆", exact: true })).toHaveAttribute(
+    await page.getByRole("button", { name: "Easy", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Easy", exact: true })).toHaveAttribute(
       "aria-pressed",
       "false"
     );
+    const tough = page.getByRole("button", { name: "Tough", exact: true });
+    await tough.click();
+    await expect(tough).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("sudoku-bank-records-v1"))
+              .events.filter((e) => e.type === "feedback")
+              .at(-1)?.feedback
+        )
+      )
+      .toBe("struggle");
+    await tough.click();
+    await expect(tough).toHaveAttribute("aria-pressed", "false");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("sudoku-bank-records-v1"))
+              .events.filter((e) => e.type === "feedback")
+              .at(-1)?.feedback
+        )
+      )
+      .toBeUndefined();
     await page.locator("#sv-h").focus();
     await page.keyboard.press("Enter");
     await expect(page.locator(".sv-panel")).toHaveCount(0);
-    await expect(page.locator(".board")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Unfinished", exact: true })).toBeVisible();
+    await expect(page.locator(".board")).toHaveCount(0);
   });
   test(`solved board rejects all game input at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -53,7 +79,7 @@ for (const width of [390, 1280]) {
     await expect(page.locator(".board")).toHaveText(before);
     await expect(page.locator(".paused-cover")).toHaveCount(0);
   });
-  test(`body Enter starts Next; More remains available after solve at ${width}`, async ({
+  test(`body Enter returns to the entry page; More remains available after solve at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -63,7 +89,7 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole("button", { name: "Restart puzzle", exact: true })).toHaveCount(0);
     await expect(page.locator("#opt-custom")).toHaveCount(0);
     await expect(page.locator("#opt-theme")).toBeVisible();
-    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await page.locator("dialog.opts").getByRole("button", { name: "Done", exact: true }).click();
     await expect(page.locator("dialog.opts")).not.toBeVisible();
     await page.locator("#sv-h").focus();
     await page.evaluate(() => document.activeElement.blur());
@@ -132,11 +158,34 @@ for (const variant of [
     await expect(page.locator(".sv-feel")).toHaveCount(variant.hinted || variant.custom ? 0 : 1);
     await expect(page.locator(".sv-panel")).not.toContainText("這題用了提示");
   });
-test("S6 resumes the most recently played other unfinished game", async ({ page }) => {
-  await solved(page, { extra: true });
-  await page.getByRole("button", { name: "Resume · L3", exact: true }).click();
-  await expect(page.locator(".sv-panel")).toHaveCount(0);
-  await expect(page.locator("[data-time]").first()).toContainText("2:03");
+for (const action of ["Done", "Back"])
+  test(`${action} returns without starting a game; other saves stay in Unfinished`, async ({
+    page,
+  }) => {
+    await solved(page, { extra: true });
+    await expect(page.locator(".sv-panel").getByRole("button")).toHaveText([
+      "Easy",
+      "Tough",
+      "DoneEnter",
+    ]);
+    await expect(page.locator(".sv-done svg")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+    const records = await page.evaluate(() => localStorage.getItem("sudoku-bank-records-v1"));
+    await page.getByRole("button", { name: action, exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Unfinished", exact: true })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("sudoku-bank-records-v1"))).toBe(records);
+    await page.getByRole("button", { name: /Resume .* · L3/ }).click();
+    await expect(page.locator("[data-time]").first()).toContainText("2:03");
+  });
+
+test("Done returns to the level list when the game was opened there", async ({ page }) => {
+  const data = await seed(page);
+  await openList(page);
+  await openTile(page, /^#1, In progress/);
+  await finish(page, data);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("tablist", { name: "Filter" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^#1, Solved/ })).toBeVisible();
 });
 test("autofill completion still produces one solved panel", async ({ page }) => {
   await resumeTarget(page);
@@ -154,9 +203,9 @@ for (const action of ["tap", "button", "Enter"])
     else if (action === "button") await overlay.getByRole("button", { name: "繼續" }).click();
     else await page.keyboard.press("Enter");
     await expect(overlay).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Next: L4" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".header .t1")).toHaveText("L4");
+    await expect(page.getByRole("heading", { name: "Unfinished", exact: true })).toBeVisible();
     await expect(overlay).toHaveCount(0);
   });
 test("unlock reduced motion shows end state with focus contained", async ({ page }) => {
@@ -186,27 +235,27 @@ test("failed feeling persistence leaves the chip unchanged", async ({ page }) =>
       return write.call(this, key, value);
     };
   });
-  const chip = page.getByRole("button", { name: "輕鬆", exact: true });
+  const chip = page.getByRole("button", { name: "Easy", exact: true });
   await chip.click();
   await expect(page.locator(".toast")).toContainText("Could not save your feedback");
   await expect(chip).toHaveAttribute("aria-pressed", "false");
 });
-test("holding Enter through unlock dismissal does not start Next", async ({ page }) => {
+test("holding Enter through unlock dismissal does not activate Done", async ({ page }) => {
   await solved(page, { count: 9 });
   await page.keyboard.down("Enter");
   await expect(page.locator(".unlock-overlay")).toHaveCount(0);
   await page.keyboard.down("Enter");
-  await expect(page.getByRole("button", { name: "Next: L4" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
   await page.keyboard.up("Enter");
   await page.keyboard.press("Enter");
-  await expect(page.locator(".header .t1")).toHaveText("L4");
+  await expect(page.getByRole("heading", { name: "Unfinished", exact: true })).toBeVisible();
 });
 
-test("unlocking L8 shows its name and Next target", async ({ page }) => {
+test("unlocking L8 shows its name and retains Done", async ({ page }) => {
   await solved(page, { level: 7, highest: 7, count: 9 });
   const overlay = page.getByRole("dialog", { name: /L8 已解鎖/ });
   await expect(overlay).toContainText("高階強制推理");
   await expect(overlay.locator(".note")).toHaveText("L8");
   await overlay.click({ position: { x: 10, y: 10 } });
-  await expect(page.getByRole("button", { name: "Next: L8" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
 });
