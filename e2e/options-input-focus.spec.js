@@ -80,6 +80,13 @@ for (const width of [390, 1280]) {
           );
           await expectRing(first);
           await page.keyboard.press("Tab");
+          if (manual) {
+            const sheet = page.getByRole("dialog", { name: "Options", exact: true });
+            await expectRing(sheet.getByRole("button", { name: "Show answer", exact: true }));
+            await page.keyboard.press("Tab");
+            await expectRing(sheet.getByRole("button", { name: "Give up", exact: true }));
+            await page.keyboard.press("Tab");
+          }
           await expectRing(next);
 
           // Native modality must keep background controls out of the focus order.
