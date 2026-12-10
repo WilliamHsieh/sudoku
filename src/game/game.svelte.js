@@ -78,6 +78,12 @@ export function createGame(bankOptions) {
   let marked = $state(false);
   let journalView = $state(false);
   let replaying = $state(false);
+  let customReplay = $state(false);
+  /** @type {boolean[] | null} */
+  let revealedCells = $state.raw(null);
+  /** Terminal bank writes keep their original outcome when retried. */
+  let pendingOutcome = /** @type {'reveal' | 'give_up' | null} */ (null);
+  let attemptEnded = false;
   let previousRecord = null;
   /** @type {number[]} */
   let lastBlockers = $state([]);
@@ -151,6 +157,7 @@ export function createGame(bankOptions) {
   }
 
   function persistProgress(force = false, strict = false) {
+    if (attemptEnded || pendingOutcome) return;
     if (customBank) {
       if (edited)
         customBank.save(toSnapshot(history.present), get(timer), isSolved(history.present));
@@ -304,11 +311,12 @@ export function createGame(bankOptions) {
       const recorder = createCustomRecorder(bankOptions);
       const saved = await recorder.open(attemptId, label);
       if (attemptId && (!saved || saved.completed)) return false;
-      this.load(
-        saved?.puzzle ?? puzzle,
-        saved ? { snapshot: saved.snapshot, elapsed: saved.elapsed } : {}
-      );
+      const board = saved?.puzzle ?? puzzle;
+      const wasSolved =
+        replay || (await recorder.all()).some((s) => s.completed && s.puzzle === board);
+      this.load(board, saved ? { snapshot: saved.snapshot, elapsed: saved.elapsed } : {});
       customBank = recorder;
+      customReplay = wasSolved;
       edited = !!saved && !saved.unplayed;
       pendingBank.push(recorder);
       if (!saved && !replay) recorder.save(toSnapshot(history.present), 0, false, true);
@@ -342,6 +350,16 @@ export function createGame(bankOptions) {
     },
     get journalView() {
       return journalView;
+    },
+    get answerShown() {
+      return revealedCells !== null;
+    },
+    /** @param {number} i */
+    wasRevealed(i) {
+      return revealedCells?.[i] ?? false;
+    },
+    get attemptReplay() {
+      return replaying || !!bank?.meta?.replay || customReplay;
     },
     get previousRecord() {
       return previousRecord;
@@ -612,6 +630,46 @@ export function createGame(bankOptions) {
       activity();
     },
 
+    /** Finish play without submitting a solve. @param {'reveal' | 'give_up'} outcome */
+    async endAttempt(outcome) {
+      if (attemptEnded || this.attemptReplay || isSolved(history.present)) return false;
+      if (pendingOutcome && pendingOutcome !== outcome)
+        throw new Error("Please retry the previous action to finish this puzzle.");
+      prepareMutation();
+      const answer = outcome === "reveal" ? solvedState(state.givens.join("")) : null;
+      if (bank) {
+        if (!pendingOutcome) {
+          recordFirstEdit();
+          if (outcome === "reveal") bank.reveal(get(timer));
+          else bank.giveUp(get(timer));
+          pendingOutcome = outcome;
+        }
+        await bank.flush(true);
+      } else if (customBank) {
+        if (!(await customBank.abandon(customBank.attemptId)))
+          throw new Error("Could not close this unfinished game.");
+      } else {
+        const progress = customKey ? customProgress : puzzleProgress;
+        const date = customKey ? "puzzles" : meta.dateStr;
+        const difficulty = customKey || meta.difficulty;
+        if (date && difficulty && !progress.clear(date, difficulty))
+          throw new Error("Could not clear saved progress. Please retry.");
+      }
+
+      attemptEnded = true;
+      pendingOutcome = null;
+      stopBankTimer();
+      stopBankTimer = () => {};
+      timerRunning.set(false);
+      selected = -1;
+      placement = null;
+      if (answer) {
+        revealedCells = answer.answers.map((digit, i) => digit !== state.answers[i]);
+        history = createHistory({ ...answer, notesMode: state.notesMode });
+      }
+      return true;
+    },
+
     /** Clear answers, notes and undo/redo. Keeps the puzzle and the notes mode. */
     restart() {
       if (replaying || journalView || (bank && isSolved(history.present))) return;
@@ -645,6 +703,10 @@ export function createGame(bankOptions) {
       hintsBeforeEdit = 0;
       bank = null;
       customBank = null;
+      customReplay = false;
+      revealedCells = null;
+      pendingOutcome = null;
+      attemptEnded = false;
       customKey = info.custom ? puzzle : "";
       const record =
         info.dateStr && info.difficulty

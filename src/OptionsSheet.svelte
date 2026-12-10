@@ -4,16 +4,46 @@
   import { createSheetExit } from "./sheet-exit.svelte.js";
   import { playUi } from "./play/session.svelte.js";
   import { OPT_TAP_SUB, OPT_TAP_TITLE } from "./keypad-copy.js";
+  import Icon from "./journal/Icon.svelte";
   import { themePreference, setThemePreference } from "./theme.js";
 
-  /** @type {{ onclosed?: () => void, onrestart: () => void, viewport?: HTMLElement, canRestart?: boolean }} */
-  let { onclosed, onrestart, viewport, canRestart = true } = $props();
+  /** @typedef {'reveal' | 'give_up'} EndOutcome */
+  /** @type {{ onclosed?: () => void, onrestart: () => void, onend: (outcome: EndOutcome) => Promise<boolean>, onended: (outcome: EndOutcome) => void, viewport?: HTMLElement, canRestart?: boolean, canEnd?: boolean }} */
+  let {
+    onclosed,
+    onrestart,
+    onend,
+    onended,
+    viewport,
+    canRestart = true,
+    canEnd = true,
+  } = $props();
+
+  const endActions = /** @type {const} */ ({
+    reveal: {
+      label: "Show answer",
+      icon: "eye",
+      title: "Show the answer?",
+      body: "The rest of the board fills in. This puzzle won’t count as solved.",
+    },
+    give_up: {
+      label: "Give up",
+      icon: "flag",
+      title: "Give up this puzzle?",
+      body: "You go back without seeing the answer. It won’t count as solved.",
+    },
+  });
+  const outcomes = /** @type {const} */ (["reveal", "give_up"]);
+  let action = $state(/** @type {'restart' | EndOutcome} */ ("restart"));
+  const endAction = $derived(action === "restart" ? null : endActions[action]);
+  let actionRow = $state(/** @type {HTMLButtonElement | undefined} */ (undefined));
+  let submitting = $state(false);
+  let confirmError = $state("");
 
   let scrimEl = $state(/** @type {HTMLDivElement | undefined} */ (undefined));
   let optsEl = $state(/** @type {HTMLDialogElement | undefined} */ (undefined));
   let confirmEl = $state(/** @type {HTMLDialogElement | undefined} */ (undefined));
   let cueRow = $state(/** @type {HTMLButtonElement | undefined} */ (undefined));
-  let restartRow = $state(/** @type {HTMLButtonElement | undefined} */ (undefined));
   let cancelBtn = $state(/** @type {HTMLButtonElement | undefined} */ (undefined));
   let syncing = false;
   /**
@@ -34,7 +64,7 @@
   let confirmClosing = $state(false);
   let confirmFade = /** @type {Animation | null} */ (null);
   let confirmTimer = 0;
-  /** @type {null | 'cancel' | 'restart'} */
+  /** @type {null | 'cancel' | 'accept'} */
   let confirmExit = null;
   const CONFIRM_OUT_MS = 180;
 
@@ -172,7 +202,7 @@
     confirmClosing = false;
     closeConfirm();
     if (mode === "cancel") {
-      moveFocus(restartRow, { preventScroll: true });
+      moveFocus(actionRow, { preventScroll: true });
       return;
     }
     tick().then(() => onclosed?.());
@@ -196,19 +226,24 @@
     };
   }
 
-  async function finishRestartNow() {
-    onrestart();
+  function acceptConfirm() {
+    if (action === "restart") onrestart();
     playUi.closeModal();
+    if (action !== "restart") onended(action);
+  }
+
+  async function finishConfirmNow() {
+    acceptConfirm();
     await tick();
     onclosed?.();
   }
 
-  /** @param {'cancel' | 'restart'} mode */
+  /** @param {'cancel' | 'accept'} mode */
   function beginConfirmExit(mode) {
-    if (confirmExit) return;
+    if (confirmExit || submitting) return;
     if (reduceMotion() || !confirmEl?.open) {
       if (mode === "cancel") restoreSheet();
-      else void finishRestartNow();
+      else void finishConfirmNow();
       return;
     }
     confirmExit = mode;
@@ -222,8 +257,7 @@
     }
     // Confirm fade and scrim fade. closeModal drops .on on the scrim.
     startConfirmFade();
-    onrestart();
-    playUi.closeModal();
+    acceptConfirm();
   }
 
   function closeConfirm() {
@@ -251,7 +285,7 @@
           closeConfirm();
           returnSheet();
         }
-        const initial = where === "restart" ? (restartRow ?? cueRow) : cueRow;
+        const initial = where === "restart" ? (actionRow ?? cueRow) : cueRow;
         openDialog(optsEl, { initial: confirmExit ? undefined : initial, preventScroll: true });
       } else if (modal === "confirm") {
         openDialog(confirmEl, { initial: cancelBtn, preventScroll: true });
@@ -312,8 +346,29 @@
     dismissOpts();
   }
 
-  function onRestarted() {
-    beginConfirmExit("restart");
+  /** @param {'restart' | EndOutcome} next @param {HTMLButtonElement} row */
+  function openConfirm(next, row) {
+    action = next;
+    actionRow = row;
+    confirmError = "";
+    playUi.openConfirm();
+  }
+
+  async function onAccept() {
+    if (confirmExit || submitting) return;
+    if (action !== "restart") {
+      submitting = true;
+      confirmError = "";
+      try {
+        if (!(await onend(action))) return;
+      } catch (error) {
+        confirmError = error.message;
+        return;
+      } finally {
+        submitting = false;
+      }
+    }
+    beginConfirmExit("accept");
   }
 
   const scrimOn = $derived(playUi.modal === "options" || playUi.modal === "confirm");
@@ -380,14 +435,26 @@
         </span>
         <span class="switch" aria-hidden="true"><span class="knob"></span></span>
       </button>
+      {#if canEnd}
+        {#each outcomes as outcome (outcome)}
+          <button
+            type="button"
+            class="row row-action"
+            aria-haspopup="dialog"
+            onclick={(event) => openConfirm(outcome, event.currentTarget)}
+          >
+            <Icon name={endActions[outcome].icon} />
+            <span class="tx"><b>{endActions[outcome].label}</b></span>
+          </button>
+        {/each}
+      {/if}
       {#if canRestart}
         <button
           type="button"
           class="row row-danger"
           id="opt-restart"
           aria-haspopup="dialog"
-          bind:this={restartRow}
-          onclick={() => playUi.openConfirm()}
+          onclick={(event) => openConfirm("restart", event.currentTarget)}
         >
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
@@ -431,8 +498,11 @@
   oncancel={onConfirmCancel}
   onclick={onConfirmClick}
 >
-  <h2 id="confirm-title">Restart this puzzle?</h2>
-  <p id="confirm-body">This clears your answers, notes and the time. Undo can’t bring them back.</p>
+  <h2 id="confirm-title">{endAction?.title ?? "Restart this puzzle?"}</h2>
+  <p id="confirm-body">
+    {endAction?.body ?? "This clears your answers, notes and the time. Undo can’t bring them back."}
+  </p>
+  {#if confirmError}<p role="alert">{confirmError}</p>{/if}
   <div class="acts">
     <button
       type="button"
@@ -441,8 +511,14 @@
       bind:this={cancelBtn}
       onclick={() => beginConfirmExit("cancel")}>Cancel</button
     >
-    <button type="button" class="btn btn-danger" id="confirm-ok" onclick={onRestarted}
-      >Restart</button
+    <button
+      type="button"
+      class="btn"
+      class:btn-danger={action !== "reveal"}
+      class:btn-primary={action === "reveal"}
+      id="confirm-ok"
+      aria-disabled={submitting || undefined}
+      onclick={onAccept}>{endAction?.label ?? "Restart"}</button
     >
   </div>
 </dialog>
@@ -593,9 +669,17 @@
     stroke-linejoin: round;
   }
 
+  .row-action,
+  .row-danger {
+    min-height: 52px;
+  }
+
+  .row-action {
+    --ic: 20px;
+  }
+
   .row-danger {
     color: var(--danger);
-    min-height: 52px;
   }
 
   .row:disabled {

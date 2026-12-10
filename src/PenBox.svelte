@@ -8,7 +8,7 @@
   const given = $derived(game.given(cell_id));
 </script>
 
-<div class="pen-box" class:given>
+<div class="pen-box" class:given class:revealed={game.wasRevealed(cell_id)}>
   {value}
   {#if conflict}
     <div class="conflict"></div>
@@ -29,6 +29,10 @@
     align-items: center;
     line-height: 1;
     color: var(--answer-ink);
+  }
+
+  .pen-box.revealed {
+    color: var(--blue);
   }
 
   .pen-box.given {

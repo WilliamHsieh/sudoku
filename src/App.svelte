@@ -16,7 +16,7 @@
   import ReplayConfirm from "./ReplayConfirm.svelte";
   import UnlockOverlay from "./bank/UnlockOverlay.svelte";
   import BankSolved from "./bank/BankSolved.svelte";
-  import { bankSolvedModel, customSolvedModel } from "./bank/solved-model.js";
+  import { answerShownModel, bankSolvedModel, customSolvedModel } from "./bank/solved-model.js";
   import { savedSolve } from "./bank/player-api.js";
 
   import "./solved.css";
@@ -572,7 +572,7 @@
   let boardSize = $state(650);
   let spread = $state({ x: 0, y: 0, radius: 0 });
   let resultModel = $state(
-    /** @type {ReturnType<typeof bankSolvedModel> | ReturnType<typeof customSolvedModel> | null} */ (
+    /** @type {ReturnType<typeof bankSolvedModel> | ReturnType<typeof customSolvedModel> | ReturnType<typeof answerShownModel> | null} */ (
       null
     )
   );
@@ -622,6 +622,7 @@
     solvedScreen = true;
   }
   $effect(() => {
+    if (game.answerShown) return;
     if (!$done) {
       solvedScreen = false;
       controlsGone = false;
@@ -901,6 +902,20 @@
 
   async function leavePlay() {
     await navigate(returnRoute);
+  }
+
+  /** @param {'reveal' | 'give_up'} outcome */
+  async function showAttemptEnd(outcome) {
+    if (outcome === "give_up") {
+      await leavePlay();
+      if (showPages) showToast("Gave up · not counted as solved");
+      return;
+    }
+    resetKeypad();
+    resetAutofill();
+    releaseShiftHover();
+    resultModel = answerShownModel(get(timer), game.bankMeta);
+    solvedScreen = true;
   }
 
   async function openCustomPuzzle() {
@@ -1315,7 +1330,7 @@
               />
             {/each}
           </div>
-          {#if solvedScreen && !game.journalView && !playUi.reduced}
+          {#if solvedScreen && !game.answerShown && !game.journalView && !playUi.reduced}
             <div
               class="sv-ring"
               aria-hidden="true"
@@ -1383,6 +1398,7 @@
           />
         {:else if solvedScreen && resultModel}<BankSolved
             model={resultModel}
+            answerShown={game.answerShown}
             reduced={playUi.reduced}
             ondone={leavePlay}
             onfeedback={saveFeeling}
@@ -1562,6 +1578,9 @@
 
     <OptionsSheet
       canRestart={!game.solved && !game.replaying}
+      canEnd={!game.solved && !game.attemptReplay}
+      onend={(outcome) => game.endAttempt(outcome)}
+      onended={showAttemptEnd}
       viewport={playViewport}
       onclosed={focusMore}
       onrestart={() => {
