@@ -43,23 +43,24 @@ async function board(page) {
 async function openSaved(page, input) {
   await seed(page, { count: 1 });
   await openList(page);
+  // The Solved filter opens saved boards directly, without tabbing through the puzzle wall.
+  await activate(page, page.getByRole("tab", { name: /^Solved/ }), input);
   await activate(page, page.getByRole("button", { name: /^#1, Solved/ }), input);
-  await activate(page, page.getByRole("button", { name: "View solved board" }), input);
 }
 
 async function finish(page, input, count) {
-  await seed(page, { count });
+  const { last, digit } = await seed(page, { count });
   await page.getByRole("button", { name: /Unfinished/ }).tap();
   await page
     .getByRole("button", { name: /Resume .* · L3/ })
     .last()
     .tap();
   await expect(page.locator(".board > .cell")).toHaveCount(81);
+  await page.locator(`.board > .cell[data-i="${last}"]`).tap();
   if (input === "tap") {
     await page.locator(".af-btn").tap();
   } else {
-    // Tab is the game's shortcut for filling the final single candidate.
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(String(digit));
   }
 }
 
@@ -191,18 +192,15 @@ async function openScreen(page, screen, input) {
 }
 
 for (const screen of screens) {
-  test(`${screen.name} hides touch outlines and shows keyboard focus`, async ({
-    page,
-    context,
-  }) => {
-    const touchPage = await context.newPage();
-    await openScreen(touchPage, screen, "tap");
+  test(`${screen.name} hides focus outlines after touch`, async ({ page }) => {
+    await openScreen(page, screen, "tap");
     if (screen.tapFocusMayStay !== false) {
-      await expect(touchPage.locator(screen.focus)).toBeFocused();
+      await expect(page.locator(screen.focus)).toBeFocused();
     }
-    await noRing(touchPage);
-    await touchPage.close();
+    await noRing(page);
+  });
 
+  test(`${screen.name} shows keyboard focus until the next touch`, async ({ page }) => {
     await openScreen(page, screen, "keyboard");
     await expect(page.locator(screen.focus)).toBeFocused();
     if (screen.tab) await page.keyboard.press("Tab");
