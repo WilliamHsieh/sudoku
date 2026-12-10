@@ -18,8 +18,8 @@ async function resume(page, fixture = {}) {
   return target;
 }
 
-async function hiddenActions(page) {
-  await more(page).tap();
+async function hiddenActions(page, trigger = more(page)) {
+  await trigger.tap();
   await expect(options(page)).toBeVisible();
   await expect(actionRow(page, "Show answer")).toHaveCount(0);
   await expect(actionRow(page, "Give up")).toHaveCount(0);
@@ -160,7 +160,7 @@ test("Show answer fills the board and returns without a solve", async ({ page })
   expect(
     Math.abs(center(await stats.boundingBox()) - center(await stats.locator("dd").boundingBox()))
   ).toBeLessThan(1);
-  await hiddenActions(page);
+  await hiddenActions(page, page.locator("header [data-more]"));
   await options(page).getByRole("button", { name: "Done" }).tap();
   await expect(options(page)).toBeHidden();
   await page.getByRole("button", { name: "Done" }).tap();
@@ -189,7 +189,7 @@ test("the two actions are hidden once solved", async ({ page }) => {
   await page.locator(`.cell[data-i="${target.last}"]`).tap();
   await page.keyboard.press(String(target.digit));
   await expect(page.getByRole("heading", { name: /Solved.*Hard/ })).toBeVisible();
-  await hiddenActions(page);
+  await hiddenActions(page, page.locator("header [data-more]"));
 });
 
 test("the two actions are hidden during a bank replay", async ({ page }) => {
