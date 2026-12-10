@@ -124,6 +124,7 @@ const screens = [
     open: openSaved,
     view: ".sv-view-panel",
     focus: "#sv-h",
+    announcementFocus: true,
     reset: "#sv-h",
   },
   {
@@ -138,6 +139,7 @@ const screens = [
     open: (page, input) => finish(page, input, 9),
     view: "dialog.unlock-overlay",
     focus: "dialog.unlock-overlay",
+    announcementFocus: true,
     tab: "dialog.unlock-overlay button",
     settled: "#sv-h",
   },
@@ -146,6 +148,7 @@ const screens = [
     open: (page, input) => finish(page, input, 1),
     view: ".sv-panel",
     focus: "#sv-h",
+    announcementFocus: true,
     reset: "#sv-h",
   },
   {
@@ -200,17 +203,43 @@ for (const screen of screens) {
     await noRing(page);
   });
 
-  test(`${screen.name} shows keyboard focus until the next touch`, async ({ page }) => {
+  const keyboardCase = screen.announcementFocus
+    ? "focuses the announcement without an outline"
+    : "shows keyboard focus until the next touch";
+  test(`${screen.name} ${keyboardCase}`, async ({ page }) => {
     await openScreen(page, screen, "keyboard");
-    await expect(page.locator(screen.focus)).toBeFocused();
+    await expect(page.locator("html")).toHaveAttribute("data-modality", "keyboard");
+
+    const initial = page.locator(screen.focus);
+    await expect(initial).toBeFocused();
+    if (screen.announcementFocus) {
+      await expect(initial).toHaveCSS("outline-style", "none");
+      await expect(initial).toHaveCSS("outline-width", "0px");
+    }
+
     if (screen.tab) await page.keyboard.press("Tab");
-    const focused = page.locator(screen.tab ?? screen.focus);
-    await expect(focused).toBeFocused();
-    await expect(focused).toHaveCSS("outline-style", "solid");
-    await expect(focused).toHaveCSS("outline-width", "2px");
+    if (!screen.announcementFocus || screen.tab) {
+      const focused = page.locator(screen.tab ?? screen.focus);
+      await expect(focused).toBeFocused();
+      await expect(focused).toHaveCSS("outline-style", "solid");
+      await expect(focused).toHaveCSS("outline-width", "2px");
+    }
 
     await page.locator(screen.reset ?? screen.view).tap();
     if (screen.settled) await expect(page.locator(screen.settled)).toBeFocused();
     await noRing(page);
   });
 }
+
+test("notes-mode shows the outline on a menu item reached by arrow key", async ({ page }) => {
+  await board(page);
+  await activate(page, page.locator("#notes-mode"), "keyboard");
+  const menu = page.getByRole("menu", { name: "Notes" });
+  await expect(menu.getByRole("menuitemradio", { checked: true })).toBeFocused();
+
+  await page.keyboard.press("ArrowDown");
+  const focused = menu.getByRole("menuitemradio", { checked: false }).and(page.locator(":focus"));
+  await expect(focused).toHaveAttribute("tabindex", "-1");
+  await expect(focused).toHaveCSS("outline-style", "solid");
+  await expect(focused).toHaveCSS("outline-width", "2px");
+});

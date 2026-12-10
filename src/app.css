@@ -279,7 +279,9 @@ button:not(.key),
 :focus {
   outline: none;
 }
-html[data-modality="keyboard"] :focus-visible {
+/* Roving-tabindex controls can receive focus through arrow-key navigation. */
+html[data-modality="keyboard"]
+  :focus-visible:not([tabindex="-1"]:not(:is(button, a[href], input, select, textarea))) {
   outline: 2px solid var(--focus-color, var(--focus));
   outline-offset: var(--focus-offset, 2px);
 }
