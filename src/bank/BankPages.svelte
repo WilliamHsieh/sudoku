@@ -486,7 +486,7 @@
     gap: 12px;
     width: 100%;
     min-height: 52px;
-    padding: 0 4px;
+    padding: 6px 4px;
     text-align: left;
     border-radius: 8px;
   }
@@ -496,9 +496,7 @@
   .uf-title {
     font-size: 16px;
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .uf-time {
     font-size: 15px;
@@ -597,7 +595,7 @@
     }
     .uf {
       min-height: 60px;
-      padding: 0 8px;
+      padding: 6px 8px;
     }
     .uf-title {
       font-size: 17px;

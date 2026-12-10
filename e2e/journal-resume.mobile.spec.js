@@ -105,6 +105,12 @@ test.describe("dates in Unfinished", () => {
     await expect(saved).toBeVisible();
     await expect(page.getByText(/Resume Daily 2026-12-02/)).toHaveCount(0);
     await expect(page.locator(".uf-title")).toHaveText(["Resume Daily 2026-11-11 · Medium"]);
+    const clipped = await page.locator(".uf-title").evaluate((el) => ({
+      overflowX: el.scrollWidth > el.clientWidth,
+      overflowY: el.scrollHeight > el.clientHeight,
+      beyondTime: el.getBoundingClientRect().right > el.nextElementSibling.getBoundingClientRect().left,
+    }));
+    expect(clipped).toEqual({ overflowX: false, overflowY: false, beyondTime: false });
   });
 
   for (const [mode, name] of [
