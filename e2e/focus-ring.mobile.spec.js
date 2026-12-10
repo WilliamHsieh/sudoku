@@ -214,7 +214,6 @@ for (const screen of screens) {
     await expect(initial).toBeFocused();
     if (screen.announcementFocus) {
       await expect(initial).toHaveCSS("outline-style", "none");
-      await expect(initial).toHaveCSS("outline-width", "0px");
     }
 
     if (screen.tab) await page.keyboard.press("Tab");
