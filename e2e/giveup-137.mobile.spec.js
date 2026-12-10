@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seed } from "./bank-fixture.js";
 
 const options = (page) => page.getByRole("dialog", { name: "Options", exact: true });
-const more = (page) => page.locator("[data-more]:visible");
+const more = (page) => page.getByRole("button", { name: "More", exact: true });
 const actionRow = (page, label) => options(page).getByRole("button", { name: label, exact: true });
 const confirm = (page) => page.getByRole("alertdialog");
 const cancel = (page) => confirm(page).getByRole("button", { name: "Cancel" });
@@ -12,7 +12,7 @@ async function resume(page, fixture = {}) {
   await page.getByRole("button", { name: /Unfinished/ }).tap();
   await page
     .getByRole("button", { name: /Resume .* · Hard/ })
-    .first()
+    .filter({ has: page.locator(".uf-time", { hasText: /^12:35$/ }) })
     .tap();
   await expect(page.locator(".board > .cell")).toHaveCount(81);
   return target;
@@ -99,6 +99,12 @@ for (const entry of [
     await expect(row).toBeFocused();
     await expect(empty).toHaveAttribute("data-value", "");
 
+    await options(page).evaluate((sheet) =>
+      Promise.all(sheet.getAnimations().map((animation) => animation.finished.catch(() => {})))
+    );
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(row).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(cancel(page)).toBeFocused();
     await expect(cancel(page)).toHaveCSS("outline-style", "solid");
