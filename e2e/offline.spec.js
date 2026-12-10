@@ -1,3 +1,4 @@
+import { expectHintStage } from "./hint-story.js";
 import { test, expect, chromium, webkit } from "@playwright/test";
 import { DEMO_PUZZLE, cell, expectValue, resumeFromHome } from "./helpers.js";
 
@@ -52,7 +53,7 @@ test("a verified complete bank supports offline reload and a new page", async ({
     restarted.locator("#hint-trigger").click(),
   ]);
   expect(worker.url()).toContain("engine.worker");
-  await expect(restarted.locator("#hint-panel .hint-position")).toHaveText("1/3");
+  await expectHintStage(restarted.locator("#hint-panel"), 1);
 });
 
 test("a closed browser restarts offline with the complete release and saved custom game", async ({

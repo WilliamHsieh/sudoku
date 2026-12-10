@@ -1,3 +1,4 @@
+import { expectHintStage } from "./hint-story.js";
 import { test, expect } from "@playwright/test";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -60,7 +61,7 @@ test("actual bundled cold Worker latency and independent proofs", async ({ page 
   ]);
   const workerURL = firstWorker.url();
   expect(workerURL).toMatch(/engine\.worker/);
-  await expect(page.locator("#hint-panel .hint-position")).toHaveText("1/3");
+  await expectHintStage(page.locator("#hint-panel"), 1);
   await page.locator("#hint-panel").getByRole("button", { name: "收起提示" }).click();
 
   const report = await page.evaluate(

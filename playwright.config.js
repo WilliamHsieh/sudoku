@@ -47,7 +47,7 @@ export default defineConfig({
     },
     {
       name: "mobile-webkit",
-      testMatch: /focus-ring\.mobile\.spec\.js/,
+      testMatch: /(?:focus-ring|hint-story)\.mobile\.spec\.js/,
       teardown: "paint-timing",
       use: { ...iPhone, browserName: "webkit" },
     },

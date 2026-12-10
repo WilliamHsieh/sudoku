@@ -1,3 +1,4 @@
+import { clickHintBody, expectHintStage } from "./hint-story.js";
 import { test, expect } from "@playwright/test";
 import { openBoard } from "./helpers.js";
 
@@ -33,10 +34,13 @@ for (const width of [390, 1280]) {
     expect(before.every((cell) => cell.visible.length === 0)).toBe(true);
     await page.locator("#hint-trigger").click();
     const panel = page.locator("#hint-panel");
-    await expect(panel.locator('[data-action="next"]')).toBeVisible();
+    await expect(panel.getByRole("button", { name: "下一個提示", exact: true })).toHaveCSS(
+      "opacity",
+      "0"
+    );
     for (let stage = 0; stage < 3; stage++) {
       expect(await visibleNotes(page)).toEqual(before);
-      if (stage < 2) await panel.locator('[data-action="next"]').click();
+      if (stage < 2) await clickHintBody(page, "right");
     }
     await panel.getByRole("button", { name: "收起提示" }).click();
     expect(await visibleNotes(page)).toEqual(before);
@@ -58,7 +62,7 @@ test("changing to Manual while a hint is open clears the panel and restores cont
   await expect(page.locator(".hint-observe, .hint-premise, .hint-target")).toHaveCount(0);
   await chooseMode(page, "Auto");
   await page.locator("#hint-trigger").click();
-  await expect(page.locator("#hint-panel .hint-position")).toHaveText("1/3");
+  await expectHintStage(page.locator("#hint-panel"), 1);
 });
 
 test("real Auto Worker applies a visible elimination without repeating it and supports undo", async ({
@@ -77,10 +81,10 @@ test("real Auto Worker applies a visible elimination without repeating it and su
   ]);
   expect(worker.url()).toMatch(/engine\.worker/);
   const panel = page.locator("#hint-panel");
-  await expect(panel.locator(".hint-position")).toHaveText("1/3");
-  await panel.locator('[data-action="next"]').click();
+  await expectHintStage(panel, 1);
+  await clickHintBody(page, "right");
   await expect(panel.locator(".technique")).toHaveText("顯性數對");
-  await panel.locator('[data-action="next"]').click();
+  await clickHintBody(page, "right");
   await expect(panel.locator(".hint-effect")).toContainText("r9c6 刪除 5");
   await panel.locator('[data-action="apply"]').click();
   await expect(five).toHaveClass(/invisible/);
@@ -92,16 +96,16 @@ test("real Auto Worker applies a visible elimination without repeating it and su
   // Undo deliberately restores the effective hint. After applying again, a new
   // Worker must continue from the changed Auto candidates, not repeat it.
   await page.locator("#hint-trigger").click();
-  await expect(panel.locator(".hint-position")).toHaveText("1/3");
-  await panel.locator('[data-action="next"]').click();
-  await panel.locator('[data-action="next"]').click();
+  await expectHintStage(panel, 1);
+  await clickHintBody(page, "right");
+  await clickHintBody(page, "right");
   await panel.locator('[data-action="apply"]').click();
   await panel.getByRole("button", { name: "收起提示" }).click();
   await page.locator("#hint-trigger").click();
-  await expect(panel.locator(".hint-position")).toHaveText("1/3");
-  await panel.locator('[data-action="next"]').click();
+  await expectHintStage(panel, 1);
+  await clickHintBody(page, "right");
   await expect(panel.locator(".technique")).toHaveText("XY-Wing");
-  await panel.locator('[data-action="next"]').click();
+  await clickHintBody(page, "right");
   await expect(five).not.toHaveClass(/hint-elimination/);
   await expect(five).toHaveClass(/invisible/);
 });

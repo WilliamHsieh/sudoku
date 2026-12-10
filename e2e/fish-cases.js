@@ -1,3 +1,4 @@
+import { expectHintStage } from "./hint-story.js";
 import { expect } from "@playwright/test";
 import { fishCases } from "../src/hints/fixtures/finned-fish-cases.js";
 import { legalMasks } from "../src/hints/proof-verifier.js";
@@ -30,6 +31,6 @@ export async function openFishCase(page, fixture = fishCases[0]) {
     page.locator("#hint-trigger").click(),
   ]);
   expect(worker.url()).toMatch(/engine\.worker/);
-  await expect(page.locator("#hint-panel .hint-position")).toHaveText("1/3");
+  await expectHintStage(page.locator("#hint-panel"), 1);
   return fixture;
 }

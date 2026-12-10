@@ -1,3 +1,4 @@
+import { clickHintBody, expectHintStage } from "./hint-story.js";
 import { test, expect } from "@playwright/test";
 import { findStep } from "../src/hints/engine.js";
 import { pencil } from "./helpers.js";
@@ -28,7 +29,7 @@ for (const example of phaseThreeCases) {
       ]);
       expect(worker.url()).toMatch(/engine\.worker/);
       const panel = page.locator("#hint-panel");
-      await expect(panel.locator(".hint-position")).toHaveText("1/3");
+      await expectHintStage(panel, 1);
       await expect(panel.locator("h2")).toHaveText(step.teaching.observeTitle);
       const paragraphs = panel.locator(".hint-body > p");
       // This archived Medusa proof has premises previously reachable only via chips.
@@ -44,7 +45,7 @@ for (const example of phaseThreeCases) {
         await expect(paragraphs.nth(index)).toHaveText(observation);
       await info.attach("observation", { body: await page.screenshot(), contentType: "image/png" });
       await page.waitForTimeout(1000);
-      await panel.locator('[data-action="next"]').click();
+      await clickHintBody(page, "right");
       await expect(panel.locator(".technique")).toHaveText(example.technique);
       await expect(panel.locator("h2")).toHaveText(step.teaching.reasonTitle);
       await expect(paragraphs).toHaveText([
@@ -60,10 +61,10 @@ for (const example of phaseThreeCases) {
         await paragraph.scrollIntoViewIfNeeded();
         await expect(paragraph).toBeInViewport();
       }
-      await expect(panel.locator('[data-action="next"]')).toBeInViewport();
+      await expect(panel.getByRole("button", { name: "下一個提示", exact: true })).toBeInViewport();
       await page.waitForTimeout(1600);
-      await panel.locator('[data-action="next"]').click();
-      await expect(panel.locator(".hint-position")).toHaveText("3/3");
+      await clickHintBody(page, "right");
+      await expectHintStage(panel, 3);
       await expect(paragraphs).toHaveText(step.teaching.conclusion);
       await expect(panel.locator(".hint-effect")).toHaveText(
         step.eliminations

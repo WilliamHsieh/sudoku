@@ -87,7 +87,7 @@ if (process.argv.includes("--check")) {
           const baseline = await page.locator(".board").boundingBox();
           await page.locator('[aria-label="Hint"]').click();
           for (let phase = 1; phase <= 3; phase++) {
-            if (phase > 1) await page.locator('.hint-panel [data-action="next"]').click();
+            if (phase > 1) await page.getByRole("button", { name: "下一個提示" }).press("Enter");
             for (const large of [false, true]) {
               const style = large
                 ? await page.addStyleTag({ content: ".hint-panel p{font-size:24px!important}" })
@@ -96,10 +96,10 @@ if (process.argv.includes("--check")) {
                 const b = document.querySelector(".board").getBoundingClientRect();
                 const p = document.querySelector(".hint-panel"),
                   r = p.getBoundingClientRect();
-                const action = p.querySelector(".hint-primary").getBoundingClientRect();
-                const secondary = p.querySelector(".hint-secondary").getBoundingClientRect();
-                const actions = p.querySelector(".hint-actions").getBoundingClientRect();
-                const position = p.querySelector(".hint-position").getBoundingClientRect();
+                const footer = p.querySelector(".hint-footer");
+                const action = footer?.querySelector(".hint-primary")?.getBoundingClientRect();
+                const body = p.querySelector(".hint-body").getBoundingClientRect();
+                const progress = p.querySelector(".hint-progress").getBoundingClientRect();
                 const chrome = document.querySelector(".mobile-chrome");
                 return {
                   board: { x: b.x, y: b.y, width: b.width, height: b.height },
@@ -107,24 +107,24 @@ if (process.argv.includes("--check")) {
                     Math.min(b.right, r.right) > Math.max(b.left, r.left) &&
                     Math.min(b.bottom, r.bottom) > Math.max(b.top, r.top),
                   clipped: p.scrollWidth > p.clientWidth + 1,
-                  centered: Math.abs(position.x + position.width / 2 - (r.x + r.width / 2)) < 0.8,
-                  compactButtons:
-                    Math.abs(action.right - actions.right) < 0.8 &&
-                    Math.abs(secondary.left - actions.left) < 0.8 &&
-                    action.width < actions.width / 2 &&
-                    secondary.width < actions.width / 2 &&
-                    action.height >= 44 &&
-                    secondary.height >= 44,
+                  centered: Math.abs(progress.x + progress.width / 2 - (r.x + r.width / 2)) < 0.8,
+                  footer: !!footer,
+                  fullWidthApply:
+                    !!action &&
+                    Math.abs(action.right - body.right) < 0.8 &&
+                    Math.abs(action.left - body.left) < 0.8 &&
+                    action.top >= body.bottom &&
+                    action.height >= 44,
                   cleanFooter:
-                    !p.querySelector(".hint-footer small") &&
-                    getComputedStyle(p.querySelector(".hint-footer")).borderTopWidth === "0px",
+                    !footer ||
+                    (!footer.querySelector("small") &&
+                      getComputedStyle(footer).borderTopWidth === "0px"),
                   techniqueScrolls:
                     !p.querySelector(".technique") ||
                     p.querySelector(".hint-body").contains(p.querySelector(".technique")),
                   docked: p.classList.contains("docked"),
                   chromeHidden: getComputedStyle(chrome).visibility === "hidden" && chrome.inert,
-                  actionVisible:
-                    action.bottom <= innerHeight && action.top >= b.bottom && action.height >= 44,
+                  actionVisible: !!action && action.bottom <= innerHeight && action.top >= b.bottom,
                   pageFits: document.documentElement.scrollHeight <= innerHeight + 1,
                 };
               });
@@ -132,7 +132,7 @@ if (process.argv.includes("--check")) {
                 actual.overlap ||
                 actual.clipped ||
                 !actual.centered ||
-                !actual.compactButtons ||
+                (phase === 3 ? !actual.fullWidthApply : actual.footer) ||
                 !actual.cleanFooter ||
                 !actual.techniqueScrolls
               )
@@ -146,7 +146,7 @@ if (process.argv.includes("--check")) {
                 if (
                   !actual.docked ||
                   !actual.chromeHidden ||
-                  !actual.actionVisible ||
+                  (phase === 3 && !actual.actionVisible) ||
                   !actual.pageFits
                 )
                   throw Error(
@@ -204,17 +204,38 @@ if (process.argv.includes("--check")) {
   );
   process.exit(0);
 }
-async function click(page, selector, wait = 1500) {
-  const locator = page.locator(selector).filter({ visible: true }).first();
-  await locator.scrollIntoViewIfNeeded();
-  const r = await locator.boundingBox();
+async function marker(page, x, y) {
   await page.evaluate(
     ({ x, y }) =>
       (document.querySelector(".record-pointer").style.transform =
         `translate(${x - 8}px,${y - 8}px)`),
-    { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+    { x, y }
   );
   await page.waitForTimeout(250);
+}
+
+async function nextHint(page, wait) {
+  const point = await page.locator(".hint-body").evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + el.clientWidth - 4;
+    for (const offset of [4, 12, 24, el.clientHeight / 2]) {
+      const y = r.top + offset;
+      const hit = document.elementFromPoint(x, y);
+      if (hit?.closest(".hint-body") === el && !hit.closest("button, a")) return { x, y };
+    }
+    return null;
+  });
+  if (!point) throw Error("No reading-area point in the right half");
+  await marker(page, point.x, point.y);
+  await page.mouse.click(point.x, point.y);
+  await page.waitForTimeout(wait);
+}
+
+async function click(page, selector, wait = 1500) {
+  const locator = page.locator(selector).filter({ visible: true }).first();
+  await locator.scrollIntoViewIfNeeded();
+  const r = await locator.boundingBox();
+  await marker(page, r.x + r.width / 2, r.y + r.height / 2);
   await locator.click();
   await page.waitForTimeout(wait);
 }
@@ -260,7 +281,7 @@ for (const [name, viewport, caseId] of [
   for (const key of ["x", "y", "width", "height"])
     if (Math.abs(baseline[key] - after[key]) > 0.8)
       throw new Error(name + " board geometry changed: " + JSON.stringify({ baseline, after }));
-  await click(page, '.hint-panel [data-action="next"]', 4000);
+  await nextHint(page, 4000);
   const expanded = await page.locator(".board").boundingBox();
   if (
     Math.abs(expanded.width - baseline.width) > 0.8 ||
@@ -275,12 +296,12 @@ for (const [name, viewport, caseId] of [
   await screenshot(page, name + "-reasoning");
   if (name.startsWith("mobile")) {
     const fixedBefore = await page.locator(".hint-head").boundingBox();
-    const actionsBefore = await page.locator(".hint-actions").boundingBox();
+    const progressBefore = await page.locator(".hint-progress").boundingBox();
     await page.locator(".hint-body").hover();
     await page.mouse.wheel(0, 300);
     await page.waitForTimeout(2800);
     const fixedAfter = await page.locator(".hint-head").boundingBox();
-    const actionsAfter = await page.locator(".hint-actions").boundingBox();
+    const progressAfter = await page.locator(".hint-progress").boundingBox();
     const techniqueScrolled = await page
       .locator(".technique")
       .evaluate(
@@ -289,10 +310,10 @@ for (const [name, viewport, caseId] of [
       );
     if (
       Math.abs(fixedBefore.y - fixedAfter.y) > 0.8 ||
-      Math.abs(actionsBefore.y - actionsAfter.y) > 0.8 ||
+      Math.abs(progressBefore.y - progressAfter.y) > 0.8 ||
       !techniqueScrolled
     )
-      throw Error("Scroll did not preserve header/actions or hide the technique name");
+      throw Error("Scroll did not preserve header/progress or hide the technique name");
     await screenshot(page, name + "-reasoning-scrolled");
   }
   await click(page, '.hint-panel [data-cell="77"]', 2000);
@@ -306,7 +327,7 @@ for (const [name, viewport, caseId] of [
     };
   });
   if (rects.overlap) throw new Error("Panel overlaps original board");
-  await click(page, '.hint-panel [data-action="next"]', 3500);
+  await nextHint(page, 3500);
   await page.locator(".hint-panel").scrollIntoViewIfNeeded();
   await screenshot(page, name + "-conclusion");
   await click(page, '.hint-panel [data-action="apply"]', 3200);

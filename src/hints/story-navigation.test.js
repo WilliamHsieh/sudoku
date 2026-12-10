@@ -26,19 +26,15 @@ describe("hint story taps", () => {
   });
 
   it.each([120, 200, 240, 300, 800])(
-    "limits navigation to narrow edges in a %ipx reading area",
+    "splits a %ipx reading area at the midline and excludes the scrollbar gutter",
     (width) => {
-      const edgeWidth = Math.min(48, width * 0.2);
       for (const [offset, direction] of [
         [-1, 0],
         [0, -1],
-        [edgeWidth - 0.5, -1],
-        [edgeWidth, 0],
-        [width * 0.25, 0],
-        [width * 0.5, 0],
-        [width * 0.75, 0],
-        [width - edgeWidth - 0.5, 0],
-        [width - edgeWidth, 1],
+        [width * 0.25, -1],
+        [width / 2 - 0.5, -1],
+        [width / 2, 1],
+        [width * 0.75, 1],
         [width - 0.5, 1],
         [width, 0],
       ]) {
@@ -51,11 +47,11 @@ describe("hint story taps", () => {
   );
 
   it.each([
-    [100, 96],
-    [96, 100],
-    [300, 304],
-    [304, 300],
-  ])("rejects a small drift between the center and an edge (%i to %i)", (from, to) => {
+    [198, 202],
+    [202, 198],
+    [199.5, 200],
+    [200, 199.5],
+  ])("rejects a small drift across the midline (%i to %i)", (from, to) => {
     const gesture = createHintStoryGesture();
     gesture.start({ ...start, x: from });
     expect(gesture.finish({ ...end, x: to })).toBe(0);
