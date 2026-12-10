@@ -20,6 +20,8 @@ function panel(hint, stage = 0, furthestStage = stage) {
         undoAvailable: false,
         async open() {},
         close() {},
+        suspend() {},
+        async resume() {},
         reconcile() {},
         apply() {},
         undo() {},

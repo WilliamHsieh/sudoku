@@ -137,10 +137,16 @@
     hints.reconcile(game.state);
   });
   $effect(() => {
-    if (game.notesMode === "manual" || showPages || playUi.paused || playUi.modal) {
-      hints.close();
-      hintFrame = null;
-    }
+    const manual = game.notesMode === "manual";
+    const suspended = showPages || playUi.modal;
+    const paused = playUi.paused;
+    void game.loadId;
+    untrack(() => {
+      if (manual) hints.close();
+      else if (suspended) hints.suspend();
+      else if (!paused) void hints.resume();
+      if (manual || suspended) hintFrame = null;
+    });
   });
   $effect(() => {
     if (!wrapEl || !hints.isOpen) return;
@@ -855,7 +861,7 @@
       e.target.closest("input, textarea, select, [contenteditable]")
     )
       return;
-    if (hints.isOpen && e.key === "Escape") {
+    if (hints.isOpen && !playUi.paused && e.key === "Escape") {
       e.preventDefault();
       void closeHint();
       return;
@@ -1059,8 +1065,6 @@
         if (event?.type === "pagehide") game.bankLifecycle("close");
         else if (event?.type === "visibilitychange" && isHidden()) game.bankLifecycle("background");
       };
-      hints.close();
-      hintFrame = null;
       if (game.replaying) game.flushProgress();
       if (showPages || game.solved) {
         // Clear #58's view/entry announcement without pausing these views.
@@ -1142,7 +1146,7 @@
       window.removeEventListener("pointerdown", releaseViewFocus, true);
       mq.removeEventListener("change", onNarrow);
       reduceMq.removeEventListener("change", onReduce);
-      hints.close();
+      hints.suspend();
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("blur", onWindowBlur);
       window.removeEventListener("focus", onReturn);
@@ -1608,6 +1612,7 @@
   >
     <HintPanel
       session={hints}
+      paused={playUi.paused}
       onclose={() => void closeHint()}
       oncoordinate={(cell) => hintFocus.flash(cell)}
       docked={hintFrame.mode === "docked"}
