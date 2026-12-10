@@ -159,7 +159,18 @@ test("dragging and scrolling in the right half keep a long proof on the same ste
   await page.mouse.move(point.x, point.y + 65, { steps: 5 });
   await page.mouse.up();
   await expectHintStage(panel, 2);
-  await page.mouse.wheel(0, 180);
+  await page.evaluate(() => window.getSelection().removeAllRanges());
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  // Scroll while the pointer stays still. Mobile WebKit does not support wheel input.
+  await body.evaluate(
+    (el) =>
+      new Promise((resolve) => {
+        el.addEventListener("scroll", resolve, { once: true });
+        el.scrollBy(0, 180);
+      })
+  );
+  await page.mouse.up();
   await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expectHintStage(panel, 2);
   await tapHintBody(page, 0.52);
