@@ -35,16 +35,20 @@ async function noRing(page) {
 }
 
 const more = "[data-more]:visible";
-const board = (page) => openBoard(page, "./?shot=1&freeze");
+async function board(page) {
+  await openBoard(page);
+  await page.getByRole("button", { name: "Back", exact: true }).focus();
+}
 
 async function openSaved(page, input) {
   await seed(page, { count: 1 });
   await openList(page);
   await activate(page, page.getByRole("button", { name: /^#1, Solved/ }), input);
+  await activate(page, page.getByRole("button", { name: "View solved board" }), input);
 }
 
 async function finish(page, input, count) {
-  const data = await seed(page, { count });
+  await seed(page, { count });
   await page.getByRole("button", { name: /Unfinished/ }).tap();
   await page
     .getByRole("button", { name: /Resume .* · L3/ })
@@ -52,8 +56,7 @@ async function finish(page, input, count) {
     .tap();
   await expect(page.locator(".board > .cell")).toHaveCount(81);
   if (input === "tap") {
-    await page.locator(`.board > .cell[data-i="${data.last}"]`).tap();
-    await page.locator(`#keypad [data-d="${data.digit}"]`).tap();
+    await page.locator(".af-btn").tap();
   } else {
     // Tab is the game's shortcut for filling the final single candidate.
     await page.keyboard.press("Tab");
