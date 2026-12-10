@@ -173,6 +173,7 @@ test("dragging and scrolling in the right half keep a long proof on the same ste
   await page.mouse.up();
   await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expectHintStage(panel, 2);
+  await page.evaluate(() => window.getSelection().removeAllRanges());
   await tapHintBody(page, 0.52);
   await expectHintStage(panel, 3);
   await expect(body).toHaveJSProperty("scrollTop", 0);

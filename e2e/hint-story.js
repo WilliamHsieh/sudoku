@@ -10,12 +10,22 @@ export async function hintBodyPoint(page, position) {
         : position === "right"
           ? el.clientWidth - 4
           : el.clientWidth * position);
-    // Exercise ordinary reading-area taps, not a coordinate button that would
-    // intercept pointer input and suppress the gesture under test.
-    for (const offset of [4, 12, 24, el.clientHeight / 2, el.clientHeight - 4]) {
+    const controls = [...el.querySelectorAll("button, a")].map((control) =>
+      control.getBoundingClientRect()
+    );
+    // Touch targeting can snap to a nearby coordinate button.
+    const clearance = 18;
+    for (let offset = 24; offset < el.clientHeight - 12; offset += 8) {
       const y = rect.top + offset;
-      const hit = document.elementFromPoint(x, y);
-      if (hit?.closest(".hint-body") === el && !hit.closest("button, a")) return { x, y };
+      const nearControl = controls.some(
+        (bounds) =>
+          x > bounds.left - clearance &&
+          x < bounds.right + clearance &&
+          y > bounds.top - clearance &&
+          y < bounds.bottom + clearance
+      );
+      if (!nearControl && document.elementFromPoint(x, y)?.closest(".hint-body") === el)
+        return { x, y };
     }
     return null;
   }, position);
