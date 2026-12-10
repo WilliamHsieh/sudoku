@@ -1,3 +1,4 @@
+import { clickHintBody, expectHintStage } from "./hint-story.js";
 import { test, expect } from "@playwright/test";
 import { DEMO_PUZZLE, openBoard } from "./helpers.js";
 import { findHint } from "../src/hints/engine.js";
@@ -18,7 +19,7 @@ for (const width of [402, 1280]) {
     const before = await boardData(page);
     await page.locator("#hint-trigger").click();
     const panel = page.locator("#hint-panel");
-    await expect(panel.locator(".hint-position")).toHaveText("1/3");
+    await expectHintStage(panel, 1);
     for (let stage = 0; stage < 3; stage++) {
       await expect(panel.locator(".hint-coordinate, .hint-coordinates")).toHaveCount(0);
       const cells = stage < 2 ? Array.from({ length: 9 }, (_, i) => i) : [0];
@@ -31,7 +32,7 @@ for (const width of [402, 1280]) {
         await ref.click();
         await expect(page.locator(".board .hint-focus")).toHaveCount(1);
         await expect(page.locator(`.board > .cell[data-i="${cell}"]`)).toHaveClass(/hint-focus/);
-        await expect(panel.locator(".hint-position")).toHaveText(`${stage + 1}/3`);
+        await expectHintStage(panel, stage + 1);
       }
       if (stage < 2) {
         // Filled-cell premises were previously available only through colored chips.
@@ -42,14 +43,14 @@ for (const width of [402, 1280]) {
         await expect(ref).toBeFocused();
         await expect(page.locator('.board > .cell[data-i="1"]')).toHaveClass(/hint-focus/);
         expect(await boardData(page)).toEqual(before);
-        await panel.getByRole("button", { name: "下一個提示", exact: true }).click();
-        await expect(panel.locator(".hint-position")).toHaveText(`${stage + 2}/3`);
+        await clickHintBody(page, "right");
+        await expectHintStage(panel, stage + 2);
         await expect(page.locator(".board .hint-focus")).toHaveCount(0);
       }
     }
     await expect(panel.locator('[data-action="apply"]')).toBeVisible();
-    await panel.getByRole("button", { name: "上一個提示", exact: true }).click();
-    await expect(panel.locator(".hint-position")).toHaveText("2/3");
+    await clickHintBody(page, "left");
+    await expectHintStage(panel, 2);
     await panel.getByRole("button", { name: "收起提示" }).click();
     await expect(panel).toHaveCount(0);
     await expect(page.locator(".board .hint-focus")).toHaveCount(0);
@@ -73,10 +74,10 @@ for (const width of [402, 1280]) {
       const before = await boardData(page);
       await page.locator("#hint-trigger").click();
       const panel = page.locator("#hint-panel");
-      await expect(panel.locator(".hint-position")).toHaveText("1/3");
-      await panel.locator('[data-action="next"]').click();
-      await panel.locator('[data-action="next"]').click();
-      await expect(panel.locator(".hint-position")).toHaveText("3/3");
+      await expectHintStage(panel, 1);
+      await clickHintBody(page, "right");
+      await clickHintBody(page, "right");
+      await expectHintStage(panel, 3);
       await expect(panel.locator(".hint-body > p")).toHaveCount(0);
       await expect(panel.locator(".hint-effect")).toHaveCount(1);
       await expect(panel.locator(".hint-effect")).toHaveText(hint.effect);
@@ -93,7 +94,7 @@ for (const width of [402, 1280]) {
       await page.keyboard.press("Space");
       await expect(target).toHaveClass(/hint-focus/);
       expect(await boardData(page)).toEqual(before);
-      await expect(panel.locator(".hint-position")).toHaveText("3/3");
+      await expectHintStage(panel, 3);
       await panel.locator('[data-action="apply"]').click();
       for (const { cell, digit } of hint.placements)
         await expect(page.locator(`.board > .cell[data-i="${cell}"]`)).toHaveAttribute(

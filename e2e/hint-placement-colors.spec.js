@@ -1,13 +1,14 @@
+import { clickHintBody, expectHintStage } from "./hint-story.js";
 import { test, expect } from "@playwright/test";
 import { openBoard } from "./helpers.js";
 
 async function conclude(page) {
   await page.locator("#hint-trigger").click();
   const panel = page.locator("#hint-panel");
-  await expect(panel.locator(".hint-position")).toHaveText("1/3");
-  await panel.locator('[data-action="next"]').click();
-  await panel.locator('[data-action="next"]').click();
-  await expect(panel.locator(".hint-position")).toHaveText("3/3");
+  await expectHintStage(panel, 1);
+  await clickHintBody(page, "right");
+  await clickHintBody(page, "right");
+  await expectHintStage(panel, 3);
   return panel;
 }
 
@@ -45,10 +46,10 @@ for (const colorScheme of ["dark", "light"]) {
           .locator(".board > .cell")
           .evaluateAll((cells) => cells.map((el) => [el.dataset.value, el.dataset.notes]))
       ).toEqual(before);
-      await panel.getByRole("button", { name: "上一個提示", exact: true }).click();
+      await clickHintBody(page, "left");
       await expect(page.locator(".board > .cell.hint-target")).toHaveCount(0);
       await expect(panel.locator(".hint-effect")).toHaveCount(0);
-      await panel.locator('[data-action="next"]').click();
+      await clickHintBody(page, "right");
       await expect(target).toHaveCount(1);
       await panel.locator('[data-action="apply"]').click();
       const placed = page.locator(`.board > .cell[data-i="${targetIndex}"]`);

@@ -1,3 +1,4 @@
+import { clickHintBody, expectHintStage } from "./hint-story.js";
 import { test, expect } from "@playwright/test";
 import { openFishCase } from "./fish-cases.js";
 import { pencil } from "./helpers.js";
@@ -24,8 +25,8 @@ for (const mobile of [true, false]) {
         const before = await notes();
         const board = await page.locator(".board").boundingBox();
         await expect(panel.locator(".hint-body")).not.toContainText(/若|必須|刪除/);
-        await panel.getByRole("button", { name: "下一個提示", exact: true }).click();
-        await expect(panel.locator(".hint-position")).toHaveText("2/3");
+        await clickHintBody(page, "right");
+        await expectHintStage(panel, 2);
         await expect(panel.locator(".technique")).toHaveText("Finned X-Wing");
         const paragraphs = panel.locator(".hint-body > p");
         await expect(paragraphs).toHaveCount(5);
@@ -57,24 +58,26 @@ for (const mobile of [true, false]) {
           await paragraph.scrollIntoViewIfNeeded();
           await expect(paragraph).toBeInViewport();
         }
-        await expect(panel.locator('[data-action="next"]')).toBeInViewport();
+        await expect(
+          panel.getByRole("button", { name: "下一個提示", exact: true })
+        ).toBeInViewport();
         expect(await page.locator(".board").boundingBox()).toEqual(board);
         expect(await notes()).toEqual(before);
-        // Coordinate buttons and the #108 header navigation remain usable even
+        // Coordinate buttons and story paging remain usable even
         // after a long proof has been scrolled to the last paragraph.
         const target = paragraphs
           .last()
           .getByRole("button", { name: "在棋盤上查看 r2c7（第 2 橫列、第 7 直行）", exact: true });
         await target.click();
         await expect(page.locator('.board > .cell[data-i="15"]')).toHaveClass(/hint-focus/);
-        await expect(panel.locator(".hint-position")).toHaveText("2/3");
+        await expectHintStage(panel, 2);
         await panel.getByRole("button", { name: "上一個提示", exact: true }).focus();
         await page.keyboard.press("Enter");
-        await expect(panel.locator(".hint-position")).toHaveText("1/3");
-        await panel.getByRole("button", { name: "下一個提示", exact: true }).click();
+        await expectHintStage(panel, 1);
+        await clickHintBody(page, "right");
         await expect(panel.locator(".hint-body")).toHaveJSProperty("scrollTop", 0);
-        await panel.locator('[data-action="next"]').click();
-        await expect(panel.locator(".hint-position")).toHaveText("3/3");
+        await clickHintBody(page, "right");
+        await expectHintStage(panel, 3);
         for (const index of fixture.targetCells)
           await expect(pencil(page, index, 7)).toHaveClass(/hint-elimination/);
         await expect(panel.locator(".hint-effect")).toHaveText(
