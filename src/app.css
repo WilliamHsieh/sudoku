@@ -290,6 +290,14 @@ button:not(.key),
   }
 }
 
+html[data-modality="keyboard"] #hint-panel .hint-step:focus-visible {
+  opacity: 1;
+}
+
+html[data-modality="keyboard"] #hint-panel .hint-reading:has(> .hint-step:focus-visible) {
+  --hint-step-clearance: calc(var(--hint-step-size) + var(--hint-step-bottom) + 4px);
+}
+
 body.journal-sheet {
   overflow: hidden;
 }

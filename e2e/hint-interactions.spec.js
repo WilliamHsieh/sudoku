@@ -33,7 +33,7 @@ for (const width of [390, 1280]) {
     await expect(page.locator(".board")).toHaveAttribute("data-hint-isolated", "true");
     await expect(page.locator(unrelated)).toHaveCount(0);
     await expect(panel.locator(".hint-body")).not.toContainText(/Auto|Tidy|不會.*筆記|disclaimer/);
-    await expect(panel.getByRole("button", { name: "上一個提示", exact: true })).toBeDisabled();
+    await expect(panel.getByRole("button", { name: "上一個提示", exact: true })).toHaveCount(0);
     for (let stage = 0; stage < 3; stage++) {
       const ref = panel.locator(".hint-body .hint-reference").first();
       await expect(ref).toBeVisible();

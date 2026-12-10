@@ -34,7 +34,10 @@ for (const width of [390, 1280]) {
     expect(before.every((cell) => cell.visible.length === 0)).toBe(true);
     await page.locator("#hint-trigger").click();
     const panel = page.locator("#hint-panel");
-    await expect(panel.getByRole("button", { name: "下一個提示", exact: true })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "下一個提示", exact: true })).toHaveCSS(
+      "opacity",
+      "0"
+    );
     for (let stage = 0; stage < 3; stage++) {
       expect(await visibleNotes(page)).toEqual(before);
       if (stage < 2) await clickHintBody(page, "right");

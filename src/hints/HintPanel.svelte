@@ -1,11 +1,14 @@
 <script>
   import { tick } from "svelte";
+  import { moveFocus } from "../lib/focus.js";
   import { supplementalCoordinates, tokenizeCoordinates } from "./coordinate-text.js";
   import { conclusionRationale } from "./conclusion.js";
   import { createHintStoryGesture } from "./story-navigation.js";
   /** @type {{session: ReturnType<typeof import('./session.svelte.js').createHintSession>, onclose: () => void, oncoordinate: (cell: number) => void, docked: boolean}} */
   let { session, onclose, oncoordinate, docked } = $props();
   let body = $state(/** @type {HTMLDivElement | undefined} */ (undefined));
+  let previousButton = $state(/** @type {HTMLButtonElement | undefined} */ (undefined));
+  let nextButton = $state(/** @type {HTMLButtonElement | undefined} */ (undefined));
   const storyGesture = createHintStoryGesture();
   const step = $derived(session.status === "ready" ? session.hint?.stages[session.stage] : null);
   const progressLabel = $derived(`第 ${session.stage + 1} 步，共 3 步`);
@@ -80,6 +83,21 @@
     if (direction < 0) session.previous();
     else if (direction > 0) session.next();
   }
+  /** @param {MouseEvent} event @param {-1 | 1} direction */
+  async function pageFromButton(event, direction) {
+    const button = event.currentTarget;
+    const hadFocus = document.activeElement === button;
+    if (direction < 0) session.previous();
+    else session.next();
+
+    // Keep focus in the story when paging removes the active button at a dead end.
+    if (hadFocus && (session.stage === 0 || session.stage === 2)) {
+      await tick();
+      if (document.activeElement === document.body) {
+        moveFocus(direction < 0 ? nextButton : previousButton, { preventScroll: true });
+      }
+    }
+  }
   $effect(() => {
     session.stage;
     session.status;
@@ -96,6 +114,22 @@
         aria-label={`在棋盤上查看 ${token.text}（第 ${Math.floor(token.cell / 9) + 1} 橫列、第 ${(token.cell % 9) + 1} 直行）`}
         onclick={() => oncoordinate(token.cell)}>{token.text}</button
       >{:else}{token.text}{/if}{/each}
+{/snippet}
+
+{#snippet chevron(path)}
+  <svg
+    aria-hidden="true"
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d={path} />
+  </svg>
 {/snippet}
 
 <aside
@@ -122,23 +156,29 @@
       {/each}
     </div>
   {/if}
-  <div class="hint-reading">
-    {#if step}
-      <!-- Native buttons support keyboard and assistive technology. Pointer input goes to the body. -->
+  <div class="hint-reading" class:conclusion={!!step && session.stage === 2}>
+    <!-- Native buttons support keyboard and assistive technology. Pointer input goes to the body. -->
+    {#if step && session.stage > 0}
       <button
         type="button"
         class="hint-step previous"
+        bind:this={previousButton}
         aria-label="上一個提示"
-        aria-disabled={session.stage === 0}
-        onclick={() => session.previous()}
-      ></button>
+        onclick={(event) => pageFromButton(event, -1)}
+      >
+        {@render chevron("m15 18-6-6 6-6")}
+      </button>
+    {/if}
+    {#if step && session.stage < 2}
       <button
         type="button"
         class="hint-step next"
+        bind:this={nextButton}
         aria-label="下一個提示"
-        aria-disabled={session.stage === 2}
-        onclick={() => session.next()}
-      ></button>
+        onclick={(event) => pageFromButton(event, 1)}
+      >
+        {@render chevron("m9 18 6-6-6-6")}
+      </button>
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
@@ -211,13 +251,15 @@
 
 <style>
   .hint-panel {
+    --hint-padding: 20px;
+    --hint-footer-gap: 18px;
     box-sizing: border-box;
     width: 100%;
     max-height: var(--hint-max-height, none);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: 20px;
+    padding: var(--hint-padding);
     background: var(--board-bg);
     border: 1px solid var(--hair);
     border-radius: 12px;
@@ -248,27 +290,41 @@
     white-space: nowrap;
   }
   .hint-reading {
+    --hint-step-size: 44px;
+    --hint-step-bottom: 4px;
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
     flex: 1;
   }
+  .hint-reading.conclusion {
+    --hint-step-bottom: calc(12px - var(--hint-footer-gap));
+  }
   .hint-step {
-    grid-row: 1;
+    --focus-offset: 2px;
+    --focus-radius: 50%;
+    position: absolute;
     z-index: 1;
-    margin: 5px;
-    border: 0;
-    border-radius: 4px;
+    bottom: var(--hint-step-bottom);
+    box-sizing: border-box;
+    width: var(--hint-step-size);
+    height: var(--hint-step-size);
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--hair);
+    border-radius: var(--focus-radius);
     padding: 0;
-    background: transparent;
+    background: var(--board-bg);
+    color: var(--ink);
+    opacity: 0;
     pointer-events: none;
   }
   .hint-step.previous {
-    grid-column: 1;
+    left: calc(24px - var(--hint-padding) - 1px);
   }
   .hint-step.next {
-    grid-column: 2;
+    right: calc(24px - var(--hint-padding) - 1px);
   }
   button {
     --focus-offset: 3px;
@@ -334,7 +390,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-top: 18px;
+    margin-top: var(--hint-footer-gap);
   }
   .hint-primary,
   .hint-secondary {
@@ -388,16 +444,17 @@
     color: var(--cue-ink);
   }
   .docked {
+    --hint-padding: 16px;
+    --hint-footer-gap: 12px;
     height: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: 16px;
   }
   .hint-body {
     --focus-offset: 3px;
-    grid-column: 1 / -1;
-    grid-row: 1;
+    /* Keep the body box fixed while its scrollport clears the focused control. */
+    border-bottom: var(--hint-step-clearance, 0px) solid transparent;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -409,9 +466,6 @@
   }
   .hint-footer {
     flex: none;
-  }
-  .docked .hint-actions {
-    margin-top: 12px;
   }
   .docked h2 {
     font-size: 20px;
