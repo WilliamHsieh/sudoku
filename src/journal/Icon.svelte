@@ -1,5 +1,5 @@
 <script>
-  /** @typedef {'lock' | 'lock-open' | 'circle' | 'circle-play' | 'rotate-ccw' | 'circle-check' | 'check' | 'play' | 'chevron-left' | 'chevron-right' | 'calendar-days' | 'grid-3x3' | 'flame' | 'trophy' | 'x' | 'history' | 'info' | 'arrow-left' | 'ellipsis' | 'plus'} IconName */
+  /** @typedef {'lock' | 'lock-open' | 'circle' | 'circle-play' | 'rotate-ccw' | 'circle-check' | 'check' | 'play' | 'chevron-left' | 'chevron-right' | 'calendar-days' | 'grid-3x3' | 'flame' | 'trophy' | 'x' | 'history' | 'info' | 'arrow-left' | 'ellipsis' | 'plus' | 'eye' | 'flag'} IconName */
 
   /** @type {{ name: IconName }} */
   let { name } = $props();
@@ -14,6 +14,13 @@
     <circle cx="12" cy="12" r="10" />{#if name === "circle-play"}<path d="m10 8 6 4-6 4z" />{/if}
   {:else if name === "circle-check"}
     <circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" />
+  {:else if name === "eye"}
+    <path
+      d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"
+    />
+    <circle cx="12" cy="12" r="3" />
+  {:else if name === "flag"}
+    <path d="M4 22V2m0 13s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1" />
   {:else if name === "check"}
     <path d="M20 6 9 17l-5-5"></path>
   {:else if name === "play"}

@@ -5,8 +5,8 @@
   import DiffLabel from "../journal/DiffLabel.svelte";
   import { formatTime } from "../store.js";
   import { spokenTime } from "../solved.js";
-  /** @type {{model: ReturnType<typeof import('./solved-model.js').bankSolvedModel> | ReturnType<typeof import('./solved-model.js').customSolvedModel>, reduced: boolean, ondone: () => void, onfeedback: (feedback: import('./types.js').Feedback | undefined) => Promise<boolean>}} */
-  let { model, reduced, ondone, onfeedback } = $props();
+  /** @type {{model: ReturnType<typeof import('./solved-model.js').bankSolvedModel> | ReturnType<typeof import('./solved-model.js').customSolvedModel> | ReturnType<typeof import('./solved-model.js').answerShownModel>, answerShown?: boolean, reduced: boolean, ondone: () => void, onfeedback: (feedback: import('./types.js').Feedback | undefined) => Promise<boolean>}} */
+  let { model, answerShown = false, reduced, ondone, onfeedback } = $props();
   let feedback = $state(/** @type {import('./types.js').Feedback | undefined} */ (undefined));
   let feedbackPending = $state(false);
   const feelings = /** @type {[import('./types.js').Feedback,string][]} */ ([
@@ -27,9 +27,11 @@
 
 <section class="sv-panel" class:reduced aria-labelledby="sv-h">
   <div class="sv-group">
-    <h2 id="sv-h" tabindex="-1">
-      <Icon name="circle-check" /> Solved{#if model.title}<span class="separator" aria-hidden="true"
-          >·</span
+    <h2 id="sv-h" tabindex="-1" class:answer-shown={answerShown}>
+      <Icon name={answerShown ? "eye" : "circle-check"} />
+      {answerShown ? "Answer shown" : "Solved"}{#if model.title}<span
+          class="separator"
+          aria-hidden="true">·</span
         ><span class="difficulty"
           >{#if ["Easy", "Medium", "Hard"].includes(model.title)}<DiffLabel
               diff={model.title.toLowerCase()}
@@ -41,6 +43,7 @@
     <div class="sv-time" aria-label={`Time ${formatTime(model.time)}`}>
       {formatTime(model.time)}
     </div>
+    {#if answerShown}<p class="sv-not-solved">Not counted as solved</p>{/if}
     {#if "lastDelta" in model && model.lastDelta !== null}<div
         class="sv-last"
         class:slower={model.lastDelta > 0}
@@ -103,7 +106,11 @@
   </div>
 </section>
 <p class="sv-live" aria-live="polite">
-  Solved in {spokenTime(model.time)}.{model.newBest ? " New best." : ""}
+  {#if answerShown}
+    Answer shown.
+  {:else}
+    Solved in {spokenTime(model.time)}.{model.newBest ? " New best." : ""}
+  {/if}
 </p>
 
 <style>
@@ -122,6 +129,14 @@
     font: 600 15px/1.3 var(--ui-font);
     color: var(--cue-ink);
     --ic: 18px;
+  }
+  h2.answer-shown {
+    color: var(--ui-ink);
+  }
+  .sv-not-solved {
+    margin: 6px 0 0;
+    font: 500 15px/1.4 var(--ui-font);
+    color: var(--ui-soft);
   }
   .separator {
     color: var(--sv-sep);

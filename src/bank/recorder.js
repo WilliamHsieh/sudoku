@@ -428,7 +428,15 @@ export function createRecorder(options = {}) {
       return { ok: false, code: "read_failed", items: [], count: 0, abandonedIds: [] };
     }
   }
-  function removeCompleted(attemptId) {
+  /** @param {'complete' | 'reveal' | 'give_up'} type @param {number} elapsed */
+  function finish(type, elapsed) {
+    if (!meta || finished) return;
+    time(elapsed);
+    event(type);
+    finished = true;
+    removeFinishedSave(meta.attemptId);
+  }
+  function removeFinishedSave(attemptId) {
     enqueue(() => {
       const log = records();
       const attempt = projectRecords(log).find((a) => a.attemptId === attemptId);
@@ -532,11 +540,13 @@ export function createRecorder(options = {}) {
       }
     },
     complete(elapsed) {
-      if (!meta || finished) return;
-      time(elapsed);
-      event("complete");
-      finished = true;
-      removeCompleted(meta.attemptId);
+      finish("complete", elapsed);
+    },
+    reveal(elapsed) {
+      finish("reveal", elapsed);
+    },
+    giveUp(elapsed) {
+      finish("give_up", elapsed);
     },
     restartClock(elapsed) {
       time(elapsed);

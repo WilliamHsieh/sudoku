@@ -69,3 +69,12 @@ export function customSolvedModel(time, lastDelta = null) {
     lastDelta,
   };
 }
+
+/** @param {number} time @param {import('./types.js').BankGameMeta | null} meta */
+export function answerShownModel(time, meta) {
+  return {
+    ...customSolvedModel(time),
+    title: meta ? modeName(meta.mode, meta.level) : "",
+    third: meta ? { label: "puzzle level", value: `L${meta.level}`, unlocked: false } : null,
+  };
+}

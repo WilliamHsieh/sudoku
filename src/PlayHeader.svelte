@@ -101,7 +101,11 @@
       id="time-control"
       type="button"
       class:is-paused={playUi.paused}
-      aria-label={game.solved ? `Solved in ${formatTime($timer)}` : name}
+      aria-label={game.answerShown
+        ? "Answer shown"
+        : game.solved
+          ? `Solved in ${formatTime($timer)}`
+          : name}
       aria-disabled={game.solved ? "true" : undefined}
       aria-pressed={game.solved ? undefined : playUi.paused}
       aria-describedby="header-time"
@@ -114,10 +118,9 @@
           >{#if game.solved}<span class="time" data-time>{formatTime($timer)}</span>{:else}<Timer
             />{/if}</span
         ><span class="well"
-          >{#if game.solved}<span class="solved-check"><Icon name="check" /></span>{:else}<span
-              class="gm"
-              class:is-play={playUi.paused}
-              aria-hidden="true"
+          >{#if game.solved}<span class="solved-check" class:answer-shown={game.answerShown}
+              ><Icon name={game.answerShown ? "eye" : "check"} /></span
+            >{:else}<span class="gm" class:is-play={playUi.paused} aria-hidden="true"
               ><span class="g gp"
                 ><svg viewBox="0 0 24 24"
                   ><rect x="14" y="3" width="5" height="18" rx="1" /><rect
@@ -450,5 +453,8 @@
     display: flex;
     color: var(--cue-ink);
     --ic: 16px;
+  }
+  .answer-shown {
+    color: var(--ui-soft);
   }
 </style>
