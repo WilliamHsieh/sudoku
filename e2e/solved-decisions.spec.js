@@ -37,7 +37,7 @@ for (const [count, priorTime, expected] of [
     await expect(page.getByRole("heading", { name: "Unfinished" })).toBeVisible();
     await page.clock.pauseAt(NOW + 3_600_000);
     await page
-      .getByRole("button", { name: /Resume .* · L3/ })
+      .getByRole("button", { name: /Resume L3/ })
       .last()
       .click();
     await expect(page.locator(".board > .cell")).toHaveCount(81);

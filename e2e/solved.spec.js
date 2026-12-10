@@ -174,7 +174,7 @@ for (const action of ["Done", "Back"])
     await page.getByRole("button", { name: action, exact: true }).click();
     await expect(page.getByRole("heading", { name: "Unfinished", exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("sudoku-bank-records-v1"))).toBe(records);
-    await page.getByRole("button", { name: /Resume .* · L3/ }).click();
+    await page.getByRole("button", { name: /Resume L3/ }).click();
     await expect(page.locator("[data-time]").first()).toContainText("2:03");
   });
 

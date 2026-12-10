@@ -179,13 +179,14 @@ export async function resumeTarget(page, options = {}) {
   const data = await seed(page, options);
   await page.getByRole("button", { name: /Unfinished/ }).click();
   await expect(page.getByRole("heading", { name: "Unfinished" })).toBeVisible();
-  const mode = options.custom
-    ? "Custom #1"
+  // Custom boards show "<date> · Custom #1", Home games "Daily <day> · Medium", levels just "L3".
+  const row = options.custom
+    ? "Resume .* · Custom #1"
     : ["easy", "medium", "hard"].includes(options.mode)
-      ? options.mode[0].toUpperCase() + options.mode.slice(1)
-      : `L${options.level ?? 3}`;
+      ? `Resume Daily .* · ${options.mode[0].toUpperCase() + options.mode.slice(1)}`
+      : `Resume L${options.level ?? 3}`;
   await page
-    .getByRole("button", { name: new RegExp(`Resume .* · ${mode}`) })
+    .getByRole("button", { name: new RegExp(row) })
     .last()
     .click();
   await expect(page.locator(".board > .cell")).toHaveCount(81);

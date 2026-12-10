@@ -92,17 +92,61 @@ for (const game of ["level", "custom", "custom replay"]) {
 test.describe("dates in Unfinished", () => {
   test.use({ timezoneId: "America/Los_Angeles" });
 
-  test("resuming a dated bank game keeps its original start day", async ({ page }) => {
+  test("a Home Medium game is a Daily row that keeps its start day after Resume", async ({
+    page,
+  }) => {
     await seed(page, { mode: "medium" });
     await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    const saved = page.getByText("Resume Nov 11 · Medium", { exact: true });
+    const saved = page.getByText("Resume Daily 2026-11-11 · Medium", { exact: true });
     await saved.click();
     await expect(page.locator(".board")).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(saved).toBeVisible();
-    await expect(page.getByRole("button", { name: /Resume Dec 2/ })).toHaveCount(0);
+    await expect(page.getByText(/Resume Daily 2026-12-02/)).toHaveCount(0);
+    await expect(page.locator(".uf-title")).toHaveText(["Resume Daily 2026-11-11 · Medium"]);
   });
+
+  for (const [mode, name] of [
+    ["easy", "Easy"],
+    ["hard", "Hard"],
+  ]) {
+    test(`a Home ${name} game reads Daily <start day> · ${name}`, async ({ page }) => {
+      await seed(page, { mode });
+      await page.getByRole("button", { name: /Unfinished/ }).click();
+      await expect(page.locator(".uf-title")).toHaveText([`Resume Daily 2026-11-11 · ${name}`]);
+    });
+  }
+
+  test("a level picked from Choose L1–L8 shows only its level, before and after Resume", async ({
+    page,
+  }) => {
+    await seed(page, { level: 4, highest: 4 });
+    await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
+    await page.getByRole("button", { name: /Unfinished/ }).click();
+    const saved = page.getByText("Resume L4", { exact: true });
+    await expect(page.locator(".uf-title")).toHaveText(["Resume L4"]);
+    await saved.click();
+    await expect(page.locator(".board")).toBeVisible();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.locator(".uf-title")).toHaveText(["Resume L4"]);
+  });
+
+  for (const [options, row] of [
+    [{ mode: "medium" }, "Resume Daily 2026-11-11 · Medium"],
+    [{ level: 4, highest: 4 }, "Resume L4"],
+  ]) {
+    test(`${row} is not a Custom puzzle`, async ({ page }) => {
+      await seed(page, options);
+      await page.getByRole("button", { name: /Unfinished/ }).click();
+      await expect(page.locator(".uf-title")).toHaveText([row]);
+      await page.getByRole("button", { name: "Back", exact: true }).click();
+      // Only saved Custom boards are listed; with none, the entry offers a new board.
+      await expect(page.getByRole("button", { name: "Custom puzzle", exact: true })).toContainText(
+        "Enter a board or paste a puzzle"
+      );
+    });
+  }
 
   for (const [label, title] of [
     ["Daily 2026-11-02 · L3", "Daily L3"],
@@ -113,6 +157,8 @@ test.describe("dates in Unfinished", () => {
       await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
       await page.getByRole("button", { name: /Unfinished/ }).click();
       const saved = page.getByText(`Resume ${label}`, { exact: true });
+      // Saved Daily/NYT labels are shown as they are, in full, beside a plain level row.
+      await expect(page.locator(".uf-title")).toHaveText(["Resume L3", `Resume ${label}`]);
       await saved.click();
       await expect(page.locator(".header .t1")).toHaveText(label);
       await page.locator(".header").getByRole("button", { name: "Back", exact: true }).click();

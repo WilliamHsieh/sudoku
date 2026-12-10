@@ -2,7 +2,7 @@
   import { formatDay } from "../game/daily.js";
   import Icon from "../journal/Icon.svelte";
   import { formatTime } from "../store.js";
-  import { LEVELS, levelName, modeName, lockedMessage } from "./ui-copy.js";
+  import { LEVELS, levelName, modeName, lockedMessage, unfinishedTitle } from "./ui-copy.js";
   import { showToast } from "../keypad-actions.js";
   import PuzzleList from "./PuzzleList.svelte";
   import { selectDailyPuzzle } from "./select.js";
@@ -158,8 +158,6 @@
       <ul class="unfinished">
         {#each bank.slots as slot (slot.attemptId)}
           {@const name = ("label" in slot && slot.label) || modeName(slot.mode, slot.level)}
-          {@const dateLabel =
-            "puzzleDate" in slot && slot.puzzleDate ? "" : `${date(slot.startedAt)} · `}
           <li>
             <div class="uf-swipe">
               <button
@@ -169,8 +167,8 @@
                   if (row?.scrollLeft > 0) row.scrollLeft = 0;
                   else onresume(slot.attemptId);
                 }}
-                ><span class="uf-title">Resume {dateLabel}{name}</span><span class="uf-time"
-                  >{formatTime(Math.floor(slot.effectiveMs / 1000))}</span
+                ><span class="uf-title">Resume {unfinishedTitle(slot, date)}</span><span
+                  class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span
                 ><span class="well"><Icon name="play" /></span></button
               >
               <button
