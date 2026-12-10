@@ -108,7 +108,8 @@ test.describe("dates in Unfinished", () => {
     const clipped = await page.locator(".uf-title").evaluate((el) => ({
       overflowX: el.scrollWidth > el.clientWidth,
       overflowY: el.scrollHeight > el.clientHeight,
-      beyondTime: el.getBoundingClientRect().right > el.nextElementSibling.getBoundingClientRect().left,
+      beyondTime:
+        el.getBoundingClientRect().right > el.nextElementSibling.getBoundingClientRect().left,
     }));
     expect(clipped).toEqual({ overflowX: false, overflowY: false, beyondTime: false });
   });
