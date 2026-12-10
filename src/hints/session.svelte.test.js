@@ -363,6 +363,18 @@ describe("hint reading navigation and presentation preparation", () => {
     session.next();
     expect(session.stage).toBe(0);
   });
+  it("remembers the furthest step when paging back and resets it for a new hint", async () => {
+    const { session } = setup();
+    await session.open();
+    expect(session.furthestStage).toBe(0);
+    session.next();
+    session.previous();
+    expect(session.stage).toBe(0);
+    expect(session.furthestStage).toBe(1);
+    await session.open();
+    expect(session.furthestStage).toBe(0);
+  });
+
   it("does not search if settling input changes the mode to Manual", async () => {
     const { game } = setup();
     const provider = vi.fn();

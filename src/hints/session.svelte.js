@@ -5,6 +5,7 @@ export function createHintSession({ game, provider = null, beforeOpen = () => {}
   /** @type {'closed'|'unavailable'|'searching'|'ready'|'empty'|'error'|'stale'|'applied'} */
   let status = $state("closed");
   let stage = $state(0);
+  let furthestStage = $state(0);
   let hint = $state.raw(/** @type {import('./hint.js').Hint | null} */ (null));
   let key = "";
   let generation = 0;
@@ -22,6 +23,7 @@ export function createHintSession({ game, provider = null, beforeOpen = () => {}
     status = "closed";
     hint = null;
     stage = 0;
+    furthestStage = 0;
     key = "";
     applied = null;
     undoAvailable = false;
@@ -153,6 +155,9 @@ export function createHintSession({ game, provider = null, beforeOpen = () => {}
     get stage() {
       return stage;
     },
+    get furthestStage() {
+      return furthestStage;
+    },
     get hint() {
       return hint;
     },
@@ -175,7 +180,9 @@ export function createHintSession({ game, provider = null, beforeOpen = () => {}
       if (status === "ready" && stage > 0) stage--;
     },
     next() {
-      if (status === "ready" && stage < 2) stage++;
+      if (status !== "ready" || stage >= 2) return;
+      stage++;
+      furthestStage = Math.max(furthestStage, stage);
     },
   };
 }

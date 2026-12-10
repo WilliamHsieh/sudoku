@@ -7,12 +7,13 @@ import { newGame } from "../game/game.js";
 const completed =
   "534678912672195348198342567859761423426853791713924856961537284287419635345286179";
 
-function panel(hint, stage = 0) {
+function panel(hint, stage = 0, furthestStage = stage) {
   return render(HintPanel, {
     props: {
       session: {
         status: "ready",
         stage,
+        furthestStage,
         hint,
         isOpen: true,
         didApply: false,
@@ -117,5 +118,30 @@ describe("one operation summary in the final hint stage", () => {
       hint.stages[stage].description = [hint.effect];
       expect(panel(hint, stage).match(/填入 5/g)).toHaveLength(1);
     }
+  });
+});
+
+describe("hint story progress", () => {
+  it("marks a previously viewed step as seen after paging back", () => {
+    const hint = findHint(newGame("0" + completed.slice(1), { notesMode: "auto" }));
+    const segments = (stage, furthestStage) => {
+      const progress = panel(hint, stage, furthestStage)
+        .split('role="group"')[1]
+        .split("</div>")[0];
+      return [...progress.matchAll(/<span(?: class="([^"]*)")?>/g)].map(([, classes]) =>
+        classes?.split(" ").find((name) => name === "current" || name === "seen")
+      );
+    };
+    expect(segments(0, 0)).toEqual(["current", undefined, undefined]);
+    expect(segments(1, 1)).toEqual(["seen", "current", undefined]);
+    expect(segments(0, 1)).toEqual(["current", "seen", undefined]);
+  });
+
+  it.each([0, 1, 2])("announces step %i politely and labels its progress", (stage) => {
+    const hint = findHint(newGame("0" + completed.slice(1), { notesMode: "auto" }));
+    const html = panel(hint, stage);
+    const label = `第 ${stage + 1} 步，共 3 步`;
+    expect(html).toContain(`aria-live="polite" aria-atomic="true">${label}</div>`);
+    expect(html).toContain(`role="group" aria-label="${label}"`);
   });
 });

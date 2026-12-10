@@ -8,6 +8,7 @@
   let body = $state(/** @type {HTMLDivElement | undefined} */ (undefined));
   const storyGesture = createHintStoryGesture();
   const step = $derived(session.status === "ready" ? session.hint?.stages[session.stage] : null);
+  const progressLabel = $derived(`第 ${session.stage + 1} 步，共 3 步`);
   const description = $derived(
     !step
       ? []
@@ -104,110 +105,108 @@
   aria-label="提示"
   aria-busy={session.status === "searching"}
 >
-  <div class="hint-head">
+  <div class="hint-head" class:story={!!step}>
     <span>提示{step ? ` · ${["觀察", "推理", "結論"][session.stage]}` : ""}</span>
-    {#if step}
-      <div class="hint-navigation" role="group" aria-label="切換提示步驟">
-        <button
-          type="button"
-          class="hint-stage-arrow"
-          data-action="previous-stage"
-          aria-label="上一個提示"
-          title="上一個提示"
-          disabled={session.stage === 0}
-          onclick={() => session.previous()}>‹</button
-        >
-        <span class="hint-position" aria-live="polite" aria-atomic="true"
-          >{session.stage + 1}/3</span
-        >
-        <button
-          type="button"
-          class="hint-stage-arrow"
-          data-action="next-stage"
-          aria-label="下一個提示"
-          title="下一個提示"
-          disabled={session.stage === 2}
-          onclick={() => session.next()}>›</button
-        >
-      </div>
-    {:else}<span class="hint-position"></span>{/if}
     <button class="hint-close" aria-label="收起提示" onclick={onclose}>×</button>
   </div>
+  <div class="step-announcement" aria-live="polite" aria-atomic="true">
+    {step ? progressLabel : ""}
+  </div>
   {#if step}
-    <div class="hint-progress" aria-label={`第 ${session.stage + 1} 步，共 3 步`}>
-      {#each [0, 1, 2] as n (n)}<span class:done={n <= session.stage}></span>{/each}
+    <div class="hint-progress" role="group" aria-label={progressLabel}>
+      {#each [0, 1, 2] as n (n)}
+        <span
+          class:current={n === session.stage}
+          class:seen={n !== session.stage && n <= session.furthestStage}
+        ></span>
+      {/each}
     </div>
   {/if}
-  <!-- The native header buttons provide keyboard access; this region keeps native scrolling/selection. -->
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div
-    class="hint-body"
-    bind:this={body}
-    tabindex="0"
-    role="region"
-    aria-label="提示說明"
-    onpointerdown={(event) => storyGesture.start(storyPress(event))}
-    onpointermove={(event) => storyGesture.move(event.pointerId, event.clientX, event.clientY)}
-    onpointerup={finishStoryTap}
-    onpointercancel={() => storyGesture.cancel()}
-    onpointerleave={() => storyGesture.cancel()}
-    onscroll={() => storyGesture.cancel()}
-  >
+  <div class="hint-reading">
     {#if step}
-      {#if session.stage === 1}<div class="technique">{session.hint?.name}</div>{/if}
-      <h2>{@render coordinateText(step.title)}</h2>
-      {#each description as text, index (index)}<p>{@render coordinateText(text)}</p>{/each}
-      {#if supplemental}<p>{@render coordinateText(supplemental)}</p>{/if}
-      {#if session.stage === 2}
-        <div
-          class="hint-effect"
-          class:hint-effect-placement={!!session.hint?.placements.length &&
-            !session.hint?.eliminations.length}
-        >
-          {@render coordinateText(session.hint?.effect ?? "")}
-        </div>
-      {/if}
-    {:else}
-      <h2 aria-live="polite">{message[0]}</h2>
-      <p>{@render coordinateText(session.status === "applied" ? complete : message[1])}</p>
+      <!-- Native buttons support keyboard and assistive technology. Pointer input goes to the body. -->
+      <button
+        type="button"
+        class="hint-step previous"
+        aria-label="上一個提示"
+        aria-disabled={session.stage === 0}
+        onclick={() => session.previous()}
+      ></button>
+      <button
+        type="button"
+        class="hint-step next"
+        aria-label="下一個提示"
+        aria-disabled={session.stage === 2}
+        onclick={() => session.next()}
+      ></button>
     {/if}
-  </div>
-  <div class="hint-footer">
-    <div class="hint-actions">
-      {#if session.status === "applied" && session.undoAvailable}
-        <button
-          class="hint-secondary"
-          data-action="undo"
-          onclick={() => {
-            session.undo();
-            onclose();
-          }}>復原這一步</button
-        >
-      {:else if step || retry || session.status === "searching"}
-        <button class="hint-secondary" data-action="close" onclick={onclose}
-          >{step ? "我自己試試" : "回到棋盤"}</button
-        >
-      {:else}<span></span>{/if}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div
+      class="hint-body"
+      bind:this={body}
+      tabindex="0"
+      role="region"
+      aria-label="提示說明"
+      onpointerdown={(event) => storyGesture.start(storyPress(event))}
+      onpointermove={(event) => storyGesture.move(event.pointerId, event.clientX, event.clientY)}
+      onpointerup={finishStoryTap}
+      onpointercancel={() => storyGesture.cancel()}
+      onpointerleave={() => storyGesture.cancel()}
+      onscroll={() => storyGesture.cancel()}
+    >
       {#if step}
-        <button
-          class="hint-primary"
-          data-action={session.stage === 2 ? "apply" : "next"}
-          onclick={() => (session.stage === 2 ? session.apply() : session.next())}
-          >{session.stage === 2
-            ? "套用這一步"
-            : session.stage === 1
-              ? "查看結論"
-              : "再提示一點"}</button
-        >
-      {:else if retry}
-        <button class="hint-primary" data-action="retry" onclick={() => session.open()}
-          >再找一次</button
-        >
-      {:else if session.status !== "searching"}
-        <button class="hint-primary" data-action="close" onclick={onclose}>回到棋盤</button>
+        {#if session.stage === 1}<div class="technique">{session.hint?.name}</div>{/if}
+        <h2>{@render coordinateText(step.title)}</h2>
+        {#each description as text, index (index)}<p>{@render coordinateText(text)}</p>{/each}
+        {#if supplemental}<p>{@render coordinateText(supplemental)}</p>{/if}
+        {#if session.stage === 2}
+          <div
+            class="hint-effect"
+            class:hint-effect-placement={!!session.hint?.placements.length &&
+              !session.hint?.eliminations.length}
+          >
+            {@render coordinateText(session.hint?.effect ?? "")}
+          </div>
+        {/if}
+      {:else}
+        <h2 aria-live="polite">{message[0]}</h2>
+        <p>{@render coordinateText(session.status === "applied" ? complete : message[1])}</p>
       {/if}
     </div>
   </div>
+  {#if step && session.stage === 2}
+    <div class="hint-footer">
+      <div class="hint-actions">
+        <button class="hint-primary hint-apply" data-action="apply" onclick={() => session.apply()}
+          >套用這一步</button
+        >
+      </div>
+    </div>
+  {:else if !step}
+    <div class="hint-footer">
+      <div class="hint-actions">
+        {#if session.status === "applied" && session.undoAvailable}
+          <button
+            class="hint-secondary"
+            data-action="undo"
+            onclick={() => {
+              session.undo();
+              onclose();
+            }}>復原這一步</button
+          >
+        {:else if retry || session.status === "searching"}
+          <button class="hint-secondary" data-action="close" onclick={onclose}>回到棋盤</button>
+        {:else}<span></span>{/if}
+        {#if retry}
+          <button class="hint-primary" data-action="retry" onclick={() => session.open()}
+            >再找一次</button
+          >
+        {:else if session.status !== "searching"}
+          <button class="hint-primary" data-action="close" onclick={onclose}>回到棋盤</button>
+        {/if}
+      </div>
+    </div>
+  {/if}
 </aside>
 
 <style>
@@ -227,7 +226,7 @@
   }
   .hint-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     font-size: 13px;
     color: var(--ui-soft);
@@ -237,31 +236,39 @@
   .hint-head > :first-child {
     justify-self: start;
   }
-  .hint-position {
-    text-align: center;
-    font-variant-numeric: tabular-nums;
+  .hint-head.story {
+    min-height: 44px;
   }
-  .hint-navigation {
-    display: flex;
-    align-items: center;
-    gap: 2px;
+  .step-announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
-  .hint-stage-arrow {
-    width: 44px;
-    height: 44px;
+  .hint-reading {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+    flex: 1;
+  }
+  .hint-step {
+    grid-row: 1;
+    z-index: 1;
+    margin: 5px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 4px;
     padding: 0;
     background: transparent;
-    color: var(--ui-ink);
-    font-size: 24px;
+    pointer-events: none;
   }
-  .hint-stage-arrow:hover:not(:disabled) {
-    background: var(--sel-bg);
+  .hint-step.previous {
+    grid-column: 1;
   }
-  .hint-stage-arrow:disabled {
-    opacity: 0.35;
-    cursor: default;
+  .hint-step.next {
+    grid-column: 2;
   }
   button {
     --focus-offset: 3px;
@@ -270,6 +277,7 @@
     touch-action: manipulation;
   }
   .hint-close {
+    position: relative;
     justify-self: end;
     border: 0;
     background: transparent;
@@ -280,6 +288,11 @@
     height: 32px;
     display: grid;
     place-items: center;
+  }
+  .hint-close::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
   }
   .hint-progress {
     display: flex;
@@ -293,7 +306,11 @@
     border-radius: 3px;
     flex: 1;
   }
-  .hint-progress .done {
+  .hint-progress .seen {
+    background: var(--blue);
+    opacity: 0.45;
+  }
+  .hint-progress .current {
     background: var(--blue);
   }
   h2 {
@@ -330,6 +347,9 @@
   .hint-primary {
     background: var(--primary);
     color: var(--on-accent);
+  }
+  .hint-apply {
+    width: 100%;
   }
   .hint-secondary {
     border-color: var(--hair);
@@ -376,11 +396,12 @@
   }
   .hint-body {
     --focus-offset: 3px;
+    grid-column: 1 / -1;
+    grid-row: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
-    flex: 1;
   }
   .docked .hint-head,
   .docked .hint-progress {

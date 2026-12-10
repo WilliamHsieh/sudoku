@@ -9,6 +9,7 @@ function effectHtml(placements, eliminations) {
       session: {
         status: "ready",
         stage: 2,
+        furthestStage: 2,
         isOpen: true,
         didApply: false,
         undoAvailable: false,
