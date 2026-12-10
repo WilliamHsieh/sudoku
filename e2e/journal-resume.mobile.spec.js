@@ -98,13 +98,13 @@ test.describe("dates in Unfinished", () => {
     await seed(page, { mode: "medium" });
     await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    const saved = page.getByText("Resume Daily 2026-11-11 · Medium", { exact: true });
+    const saved = page.getByText("Daily 2026-11-11 · Medium", { exact: true });
     await saved.click();
     await expect(page.locator(".board")).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(saved).toBeVisible();
-    await expect(page.getByText(/Resume Daily 2026-12-02/)).toHaveCount(0);
-    await expect(page.locator(".uf-title")).toHaveText(["Resume Daily 2026-11-11 · Medium"]);
+    await expect(page.getByText(/Daily 2026-12-02/)).toHaveCount(0);
+    await expect(page.locator(".uf-title")).toHaveText(["Daily 2026-11-11 · Medium"]);
     const clipped = await page.locator(".uf-title").evaluate((el) => ({
       overflowX: el.scrollWidth > el.clientWidth,
       overflowY: el.scrollHeight > el.clientHeight,
@@ -114,6 +114,19 @@ test.describe("dates in Unfinished", () => {
     expect(clipped).toEqual({ overflowX: false, overflowY: false, beyondTime: false });
   });
 
+  test("rows show no visible Resume but keep Resume in the button's accessible name", async ({
+    page,
+  }) => {
+    await seed(page, { mode: "medium" });
+    await page.getByRole("button", { name: /Unfinished/ }).click();
+    const titles = page.locator(".uf-title");
+    await expect(titles).toHaveText(["Daily 2026-11-11 · Medium"]);
+    await expect(
+      page.getByRole("button", { name: "Resume Daily 2026-11-11 · Medium", exact: true })
+    ).toHaveCount(1);
+    await expect(page.getByText(/Resume/)).toHaveCount(0);
+  });
+
   for (const [mode, name] of [
     ["easy", "Easy"],
     ["hard", "Hard"],
@@ -121,7 +134,7 @@ test.describe("dates in Unfinished", () => {
     test(`a Home ${name} game reads Daily <start day> · ${name}`, async ({ page }) => {
       await seed(page, { mode });
       await page.getByRole("button", { name: /Unfinished/ }).click();
-      await expect(page.locator(".uf-title")).toHaveText([`Resume Daily 2026-11-11 · ${name}`]);
+      await expect(page.locator(".uf-title")).toHaveText([`Daily 2026-11-11 · ${name}`]);
     });
   }
 
@@ -131,17 +144,17 @@ test.describe("dates in Unfinished", () => {
     await seed(page, { level: 4, highest: 4 });
     await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    const saved = page.getByText("Resume L4", { exact: true });
-    await expect(page.locator(".uf-title")).toHaveText(["Resume L4"]);
+    const saved = page.getByText("L4", { exact: true });
+    await expect(page.locator(".uf-title")).toHaveText(["L4"]);
     await saved.click();
     await expect(page.locator(".board")).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
-    await expect(page.locator(".uf-title")).toHaveText(["Resume L4"]);
+    await expect(page.locator(".uf-title")).toHaveText(["L4"]);
   });
 
   for (const [options, row] of [
-    [{ mode: "medium" }, "Resume Daily 2026-11-11 · Medium"],
-    [{ level: 4, highest: 4 }, "Resume L4"],
+    [{ mode: "medium" }, "Daily 2026-11-11 · Medium"],
+    [{ level: 4, highest: 4 }, "L4"],
   ]) {
     test(`${row} is not a Custom puzzle`, async ({ page }) => {
       await seed(page, options);
@@ -163,9 +176,9 @@ test.describe("dates in Unfinished", () => {
       await seed(page, { customBoards: [{ state: "in_progress", label }] });
       await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
       await page.getByRole("button", { name: /Unfinished/ }).click();
-      const saved = page.getByText(`Resume ${label}`, { exact: true });
+      const saved = page.getByText(label, { exact: true });
       // Saved Daily/NYT labels are shown as they are, in full, beside a plain level row.
-      await expect(page.locator(".uf-title")).toHaveText(["Resume L3", `Resume ${label}`]);
+      await expect(page.locator(".uf-title")).toHaveText(["L3", `${label}`]);
       await saved.click();
       await expect(page.locator(".header .t1")).toHaveText(label);
       await page.locator(".header").getByRole("button", { name: "Back", exact: true }).click();

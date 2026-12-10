@@ -16,7 +16,7 @@ export function lockedMessage(level, highest, count) {
 
 const HOME_MODES = ["easy", "medium", "hard"];
 const LEVEL_MODES = ["manual", "sequential"];
-/** Unfinished row text after "Resume ". A Home Easy/Medium/Hard game is that day's Daily and
+/** Unfinished row text. A Home Easy/Medium/Hard game is that day's Daily and
  * keeps the local day it was started on. A level picked from Choose L1–L8 is just its level.
  * Saved Daily/NYT labels and custom boards keep their label. Any other mode (a save this
  * version cannot classify) falls back to the start date and name.

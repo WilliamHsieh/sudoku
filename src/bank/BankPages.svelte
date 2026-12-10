@@ -167,8 +167,9 @@
                   if (row?.scrollLeft > 0) row.scrollLeft = 0;
                   else onresume(slot.attemptId);
                 }}
-                ><span class="uf-title">Resume {unfinishedTitle(slot, date)}</span><span
-                  class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span
+                aria-label={`Resume ${unfinishedTitle(slot, date)}`}
+                ><span class="uf-title">{unfinishedTitle(slot, date)}</span><span class="uf-time"
+                  >{formatTime(Math.floor(slot.effectiveMs / 1000))}</span
                 ><span class="well"><Icon name="play" /></span></button
               >
               <button
