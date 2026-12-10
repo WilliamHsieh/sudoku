@@ -481,7 +481,8 @@
   }
 
   .list {
-    border-radius: 12px;
+    --list-radius: 12px;
+    border-radius: var(--list-radius);
     background: var(--page-bg);
     box-shadow: inset 0 0 0 1px var(--hair);
     overflow: hidden;
@@ -503,6 +504,14 @@
     font: inherit;
     cursor: pointer;
     font-family: var(--ui-font);
+  }
+
+  .row:first-child {
+    --focus-radius: var(--list-radius) var(--list-radius) 0 0;
+  }
+
+  .row:last-child {
+    --focus-radius: 0 0 var(--list-radius) var(--list-radius);
   }
 
   .row + .row {

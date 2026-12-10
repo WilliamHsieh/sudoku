@@ -410,6 +410,10 @@
       margin: -3px -8px -7px;
       border: 0;
     }
+    .hint-trigger,
+    .tp {
+      --focus-offset: -4px;
+    }
     .t1 {
       font-size: 17px;
       line-height: 20px;
