@@ -13,16 +13,17 @@ test.describe("A3 Paste focus", () => {
     const group = page.locator(".string-input");
     await input.click();
     await expect(input).toBeFocused();
-    await expect(group).toHaveCSS("outline-style", "none");
+    await expect(input).toHaveCSS("outline-style", "none");
     await expect(group).toHaveCSS("box-shadow", "none");
     await pasteMode.focus();
     await page.keyboard.press("Tab");
     await expect(input).toBeFocused();
-    await expect(group).toHaveCSS("border-color", "rgb(42, 86, 198)");
-    await expect(group).not.toHaveCSS("box-shadow", "none");
+    await expect(input).toHaveCSS("outline-color", "rgb(42, 86, 198)");
+    await expect(input).toHaveCSS("outline-style", "solid");
+    await expect(input).toHaveCSS("outline-width", "2px");
     await input.click();
     await expect(group).toHaveCSS("box-shadow", "none");
-    await expect(group).toHaveCSS("outline-style", "none");
+    await expect(input).toHaveCSS("outline-style", "none");
   });
 });
 

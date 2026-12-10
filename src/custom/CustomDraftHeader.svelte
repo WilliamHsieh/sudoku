@@ -45,10 +45,6 @@
   .back:hover {
     background: var(--neutral-2);
   }
-  .back:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
   h1 {
     margin: 0;
     font-size: 20px;

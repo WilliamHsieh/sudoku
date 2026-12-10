@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "check": "svelte-check --tsconfig ./jsconfig.json",
     "format": "prettier --write .",
-    "lint": "eslint .",
+    "lint:focus-styles": "node scripts/check-focus-styles.js",
+    "lint": "npm run lint:focus-styles && eslint .",
     "test:upgrade": "playwright test --config playwright.upgrade.config.js"
   },
   "devDependencies": {

@@ -167,6 +167,7 @@
 
 <style>
   button {
+    --focus-offset: -2px;
     appearance: none;
     background: none;
     border: 0;
@@ -175,10 +176,6 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-  }
-  button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
   }
   .d-top {
     position: sticky;
@@ -235,6 +232,7 @@
     gap: 4px;
   }
   .t {
+    --focus-offset: 2px;
     position: relative;
     height: 34px;
     border-radius: 7px;
@@ -291,12 +289,12 @@
     border-radius: 50%;
     background: var(--blue);
   }
-  .t:focus-visible,
-  .t.picked,
-  .cd:focus-visible,
-  .go:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
+  .t.picked {
+    box-shadow: inset 0 0 0 2px var(--blue);
+  }
+  .cd,
+  .go {
+    --focus-offset: 2px;
   }
   .cards {
     padding: 14px 16px 120px;

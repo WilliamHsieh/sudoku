@@ -1,4 +1,5 @@
 <script>
+  import { moveFocus } from "./lib/focus.js";
   import { onMount } from "svelte";
   import { timer } from "./store.js";
 
@@ -26,7 +27,7 @@
   }
 
   onMount(() => {
-    document.getElementById("resume")?.focus({ preventScroll: true });
+    moveFocus(document.getElementById("resume"), { preventScroll: true });
   });
 
   const label = $derived.by(() => {
@@ -230,20 +231,6 @@
   .play-ic path {
     fill: currentColor;
     stroke: none;
-  }
-
-  .btn:focus {
-    outline: none;
-  }
-
-  .btn:focus-visible,
-  .btn:global(.modality-focus-ring):focus {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-
-  :global(:root[data-modality="pointer"]) .btn:focus-visible {
-    outline: none;
   }
 
   @media (hover: hover) {

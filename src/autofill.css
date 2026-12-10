@@ -151,6 +151,7 @@
   margin-inline-start: -1px;
 }
 .af-btn {
+  --focus-offset: 1px;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -180,13 +181,6 @@
 .af-btn:active {
   color: var(--blue-d);
   background: var(--sel);
-}
-.af-btn:focus {
-  outline: none;
-}
-.af-btn:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
 }
 /* narrow: same slot + metrics as master's inline update notice (row stays 14px) */
 .hint-line .af-chip.inline {
@@ -256,13 +250,6 @@
 }
 .af-desk:active {
   background: var(--sel);
-}
-.af-desk:focus {
-  outline: none;
-}
-.af-desk:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
 }
 .af-desk:disabled {
   color: var(--ui-soft);

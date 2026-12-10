@@ -1,4 +1,5 @@
 <script>
+  import { moveFocus, openDialog } from "../lib/focus.js";
   import { onMount } from "svelte";
   import { levelName } from "./ui-copy.js";
   /** @type {{level: number, onclose: () => void}} */
@@ -21,12 +22,11 @@
       if (!event.repeat) close();
     } else if (event.key === "Tab") {
       event.preventDefault();
-      dialog?.querySelector("button")?.focus();
+      moveFocus(dialog?.querySelector("button"));
     }
   }
   onMount(() => {
-    dialog?.showModal();
-    dialog?.focus();
+    openDialog(dialog, { initial: dialog });
     return () => {
       clearTimeout(closeTimer);
       dialog?.close();
@@ -92,7 +92,6 @@
     border: 0;
     background: rgba(24, 22, 18, 0.96);
     font-family: var(--ui-font);
-    outline: none;
     animation: overlay-in 220ms ease-out both;
   }
   .unlock-overlay[open] {
@@ -183,6 +182,7 @@
     animation: text-in 340ms cubic-bezier(0.2, 0.7, 0.2, 1) 1980ms both;
   }
   button {
+    --focus-offset: 3px;
     width: 100%;
     height: 48px;
     margin-top: 28px;
@@ -193,10 +193,6 @@
     font: 600 16px/1 var(--ui-font);
     cursor: pointer;
     animation: text-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) 2140ms both;
-  }
-  button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
   }
   /* Signed d25-dark-390: the dark-theme accent button keeps contrast on the scrim. */
   :global(:root[data-theme="dark"]) button,

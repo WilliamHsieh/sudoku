@@ -167,6 +167,7 @@
     background: var(--page);
   }
   .btn {
+    --focus-offset: 1px;
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -216,14 +217,6 @@
   }
   .x:active {
     background: var(--neutral);
-  }
-  .btn:focus {
-    outline: none;
-  }
-  .btn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
-    z-index: 1;
   }
   .updating {
     color: var(--ink2);

@@ -1,4 +1,5 @@
 <script>
+  import { moveFocus } from "./lib/focus.js";
   import { onMount, tick } from "svelte";
   import { game } from "./game/game.svelte.js";
   import { playUi } from "./play/session.svelte.js";
@@ -88,7 +89,7 @@
       return;
     }
     open = false;
-    if (returnFocus) button?.focus({ preventScroll: true });
+    if (returnFocus) moveFocus(button, { preventScroll: true });
     const leaving = instant ? undefined : animate(false);
     if (!leaving) {
       animation?.cancel();
@@ -114,7 +115,7 @@
     position();
     animate(true);
     const checked = panel?.querySelector("[aria-checked='true']");
-    if (checked instanceof HTMLElement) checked.focus();
+    moveFocus(checked);
   }
 
   /** @param {import('./game/game.js').NotesMode} mode */
@@ -146,7 +147,7 @@
       return;
     } else if (event.key !== "Enter" && event.key !== " ") return;
     event.stopPropagation();
-    if (next >= 0) items[next].focus();
+    if (next >= 0) moveFocus(items[next]);
     if (event.key !== "Enter" && event.key !== " ") event.preventDefault();
   }
 
@@ -159,13 +160,13 @@
         "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1']):not(:disabled)"
       );
       close(!control);
-      if (control instanceof HTMLElement) control.focus({ preventScroll: true });
+      moveFocus(control, { preventScroll: true });
       // Pointer default focus runs after pointerdown. Restore after that default,
       // while allowing an outside control to keep its own focus.
       if (!control)
         setTimeout(() => {
           if (!open && !playUi.paused && document.activeElement === document.body)
-            button?.focus({ preventScroll: true });
+            moveFocus(button, { preventScroll: true });
         }, 0);
     };
     const observer = new ResizeObserver(fitLabel);
@@ -271,6 +272,7 @@
     touch-action: manipulation;
   }
   .tool {
+    --focus-offset: -2px;
     min-width: 0;
     border: none;
     background: transparent;
@@ -285,13 +287,6 @@
   }
   .tool:active {
     background: var(--key-pressed);
-  }
-  .tool:focus {
-    outline: none;
-  }
-  .tool:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
   }
   .tool:disabled {
     cursor: default;
@@ -358,16 +353,6 @@
     width: 12px;
     height: 12px;
   }
-  .dhbtn:focus {
-    outline: none;
-  }
-  .dhbtn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  :global(:root[data-modality="pointer"]) .dhbtn:focus-visible {
-    outline: none;
-  }
   .dhbtn:disabled {
     opacity: 1;
     cursor: default;
@@ -404,6 +389,7 @@
     color: var(--ui-soft);
   }
   .notes-menu button {
+    --focus-offset: -2px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -424,13 +410,6 @@
   }
   .notes-menu button:active {
     background: var(--key-pressed);
-  }
-  .notes-menu button:focus {
-    outline: none;
-  }
-  .notes-menu button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
   }
   .text {
     flex: 1;

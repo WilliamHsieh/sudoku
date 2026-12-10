@@ -276,12 +276,18 @@ button:not(.key),
   overflow: visible;
 }
 
-.key:focus {
-  outline: none;
-}
-.key:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+/* Keep existing control radii above the optional focus radius. */
+@layer focus {
+  :focus {
+    outline: none;
+  }
+  /* Roving-tabindex controls can receive focus through arrow-key navigation. */
+  html[data-modality="keyboard"]
+    :focus-visible:not([tabindex="-1"]:not(:is(button, a[href], input, select, textarea))) {
+    outline: 2px solid var(--focus-color, var(--focus));
+    outline-offset: var(--focus-offset, 2px);
+    border-radius: var(--focus-radius, revert-layer);
+  }
 }
 
 body.journal-sheet {

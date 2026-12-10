@@ -1,4 +1,5 @@
 <script>
+  import { moveFocus } from "../lib/focus.js";
   // Custom-puzzle draft. Editing stays separate from the active game until Start.
   import { tick, onMount } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
@@ -23,7 +24,6 @@
   let importError = $state("");
   let reading = $state(false);
   let copyOpen = $state(false);
-  let keyboardFocus = $state(false);
   let boardEl = $state(/** @type {HTMLDivElement | undefined} */ (undefined));
   let past = $state(/** @type {string[]} */ ([]));
   let future = $state(/** @type {string[]} */ ([]));
@@ -122,7 +122,7 @@
   }
   async function focusCell() {
     await tick();
-    boardEl?.querySelectorAll("button")[selected]?.focus({ preventScroll: true });
+    moveFocus(boardEl?.querySelectorAll("button")[selected], { preventScroll: true });
   }
   /** @param {number} value @param {boolean} [advance] */
   function fill(value, advance = true) {
@@ -187,13 +187,6 @@
     if (ready) onstart?.();
   }
 </script>
-
-<svelte:window
-  onkeydown={(event) => {
-    if (event.key === "Tab") keyboardFocus = true;
-  }}
-  onpointerdown={() => (keyboardFocus = false)}
-/>
 
 {#if !open}
   {#if children}{@render children()}{/if}
@@ -368,7 +361,7 @@
             inert={mode !== "paste"}
             aria-hidden={mode !== "paste"}
           >
-            <div class="string-input" class:keyboard-focus={keyboardFocus}>
+            <div class="string-input">
               <label for="puzzle-string">Puzzle link or 81 digits</label>
               <textarea
                 id="puzzle-string"
@@ -461,20 +454,17 @@
   }
   button,
   textarea {
+    --focus-offset: 3px;
     font: inherit;
   }
   button {
+    --focus-offset: 3px;
     color: inherit;
     cursor: pointer;
     touch-action: manipulation;
   }
   button:disabled {
     cursor: default;
-  }
-  button:focus-visible,
-  textarea:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
   }
   svg {
     width: 18px;
@@ -520,6 +510,7 @@
     background: var(--board-bg);
   }
   .input-cell {
+    --focus-offset: -3px;
     --cell: calc(100cqi / 9);
     position: relative;
     display: grid;
@@ -581,9 +572,6 @@
     height: 5px;
     background: var(--conflict);
     border-radius: 50%;
-  }
-  .input-cell:focus-visible {
-    outline-offset: -3px;
   }
   .preview .input-cell {
     cursor: default;
@@ -1239,6 +1227,7 @@
       font-size: 12px;
     }
     .quiet textarea {
+      --focus-offset: -2px;
       grid-column: 1/3;
       grid-row: 2;
       height: 78px;
@@ -1251,13 +1240,6 @@
       background: transparent;
       resize: none;
       box-shadow: none;
-    }
-    .quiet textarea:focus {
-      outline: 0;
-    }
-    .quiet .string-input.keyboard-focus:focus-within {
-      border-color: var(--focus);
-      box-shadow: 0 0 0 1px var(--focus);
     }
     .quiet .string-meta {
       grid-column: 1;
