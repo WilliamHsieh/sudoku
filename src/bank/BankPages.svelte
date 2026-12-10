@@ -167,10 +167,11 @@
                   if (row?.scrollLeft > 0) row.scrollLeft = 0;
                   else onresume(slot.attemptId);
                 }}
-                aria-label={`Resume ${unfinishedTitle(slot, date)}`}
-                ><span class="uf-title">{unfinishedTitle(slot, date)}</span><span class="uf-time"
-                  >{formatTime(Math.floor(slot.effectiveMs / 1000))}</span
-                ><span class="well"><Icon name="play" /></span></button
+                ><span class="uf-title"
+                  ><span class="sr-only">Resume&nbsp;</span>{unfinishedTitle(slot, date)}</span
+                ><span class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span><span
+                  class="well"><Icon name="play" /></span
+                ></button
               >
               <button
                 class="uf-delete"
@@ -494,7 +495,16 @@
   .uf:hover {
     background: var(--neutral-2);
   }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .uf-title {
+    position: relative;
     font-size: 16px;
     font-weight: 600;
     overflow-wrap: anywhere;
