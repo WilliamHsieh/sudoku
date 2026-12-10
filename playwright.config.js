@@ -1,5 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const iPhone = {
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+  deviceScaleFactor: 3,
+  userAgent: devices["iPhone 13"].userAgent,
+};
+
 const PORT = Number(process.env.PLAYWRIGHT_PORT || 4173);
 
 export default defineConfig({
@@ -35,17 +43,16 @@ export default defineConfig({
       name: "mobile",
       testMatch: /mobile\.spec\.js/,
       teardown: "paint-timing",
-      use: {
-        browserName: "chromium",
-        viewport: { width: 390, height: 844 },
-        hasTouch: true,
-        isMobile: true,
-        deviceScaleFactor: 3,
-        userAgent: devices["iPhone 13"].userAgent,
-      },
+      use: { ...iPhone, browserName: "chromium" },
     },
     {
-      // A shared teardown project runs after all three projects have stopped,
+      name: "mobile-webkit",
+      testMatch: /focus-ring\.mobile\.spec\.js/,
+      teardown: "paint-timing",
+      use: { ...iPhone, browserName: "webkit" },
+    },
+    {
+      // A shared teardown project runs after the browser projects have stopped,
       // even if a test failed. These compositor checks need real paint frames
       // without competing test workers; serial mode alone cannot ensure that.
       // Playwright runs all four cases once per shard, outside shard filtering.

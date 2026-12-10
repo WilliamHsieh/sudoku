@@ -1,0 +1,215 @@
+import { expect, test } from "@playwright/test";
+import { openBoard } from "./helpers.js";
+import { openList, seed } from "./bank-fixture.js";
+
+async function tabTo(page, target) {
+  for (let i = 0; i < 30; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  await expect(target).toBeFocused();
+}
+
+async function activate(page, target, input) {
+  if (input === "tap") return target.tap();
+  await tabTo(page, target);
+  await page.keyboard.press("Enter");
+}
+
+async function noRing(page) {
+  await expect
+    .poll(() =>
+      page.locator("*").evaluateAll((elements) =>
+        elements.flatMap((el) => {
+          const style = getComputedStyle(el);
+          return style.outlineStyle !== "none" &&
+            parseFloat(style.outlineWidth) > 0 &&
+            el.getClientRects().length > 0 &&
+            style.visibility === "visible"
+            ? [el.id || el.tagName]
+            : [];
+        })
+      )
+    )
+    .toEqual([]);
+}
+
+const more = "[data-more]:visible";
+const board = (page) => openBoard(page, "./?shot=1&freeze");
+
+async function openSaved(page, input) {
+  await seed(page, { count: 1 });
+  await openList(page);
+  await activate(page, page.getByRole("button", { name: /^#1, Solved/ }), input);
+}
+
+async function finish(page, input, count) {
+  const data = await seed(page, { count });
+  await page.getByRole("button", { name: /Unfinished/ }).tap();
+  await page
+    .getByRole("button", { name: /Resume .* · L3/ })
+    .last()
+    .tap();
+  await expect(page.locator(".board > .cell")).toHaveCount(81);
+  if (input === "tap") {
+    await page.locator(`.board > .cell[data-i="${data.last}"]`).tap();
+    await page.locator(`#keypad [data-d="${data.digit}"]`).tap();
+  } else {
+    // Tab is the game's shortcut for filling the final single candidate.
+    await page.keyboard.press("Tab");
+  }
+}
+
+const screens = [
+  {
+    name: "options",
+    start: board,
+    trigger: more,
+    view: "#opts-title",
+    focus: "#opt-cue",
+  },
+  {
+    name: "restart-confirm",
+    start: async (page) => {
+      await board(page);
+      await page.locator(more).tap();
+    },
+    trigger: "#opt-restart",
+    view: "#confirm-title",
+    focus: "#confirm-cancel",
+  },
+  {
+    name: "pause",
+    start: board,
+    trigger: "#time-control",
+    view: ".paused-kicker",
+    focus: "#resume",
+  },
+  {
+    name: "resume",
+    start: async (page) => {
+      await board(page);
+      await page.locator("#time-control").tap();
+    },
+    trigger: "#resume",
+    view: ".header .t1",
+    focus: "#time-control",
+    reset: ".board > .cell:first-child",
+  },
+  {
+    name: "custom-editor",
+    start: (page) => page.goto("./"),
+    trigger: "button.custom-entry:visible",
+    view: ".custom-editor",
+    focus: ".input-cell[tabindex='0']",
+    reset: ".input-cell[tabindex='0']",
+  },
+  {
+    name: "copy-puzzle",
+    start: async (page) => {
+      await page.goto("./");
+      await page.getByRole("button", { name: "Custom puzzle", exact: true }).tap();
+      await page.getByRole("button", { name: "Enter 1", exact: true }).tap();
+    },
+    trigger: (page) => page.getByRole("button", { name: "Share puzzle", exact: true }),
+    view: "#copy-title",
+    focus: "#copy-digits",
+  },
+  {
+    name: "saved-solve",
+    open: openSaved,
+    view: ".sv-view-panel",
+    focus: "#sv-h",
+    reset: "#sv-h",
+  },
+  {
+    name: "replay-confirm",
+    start: (page) => openSaved(page, "tap"),
+    trigger: "#sv-replay",
+    view: "#replay-title",
+    focus: "dialog[open] button.quiet",
+  },
+  {
+    name: "unlock",
+    open: (page, input) => finish(page, input, 9),
+    view: "dialog.unlock-overlay",
+    focus: "dialog.unlock-overlay",
+    tab: "dialog.unlock-overlay button",
+    settled: "#sv-h",
+  },
+  {
+    name: "solved",
+    open: (page, input) => finish(page, input, 1),
+    view: ".sv-panel",
+    focus: "#sv-h",
+    reset: "#sv-h",
+  },
+  {
+    name: "hint",
+    start: board,
+    trigger: "#hint-trigger",
+    view: "#hint-panel",
+    focus: "#hint-trigger",
+    reset: "#hint-trigger",
+    tapFocusMayStay: false,
+  },
+  {
+    name: "more",
+    start: async (page) => {
+      await board(page);
+      await page.locator(more).tap();
+    },
+    trigger: "#opts-done",
+    view: ".header .t1",
+    focus: more,
+    reset: ".board > .cell:first-child",
+  },
+  {
+    name: "notes-mode",
+    start: board,
+    trigger: "#notes-mode",
+    view: ".notes-menu:popover-open .heading",
+    focus: ".notes-menu:popover-open [aria-checked='true']",
+  },
+];
+
+function control(page, selector) {
+  return typeof selector === "function" ? selector(page) : page.locator(selector);
+}
+
+async function openScreen(page, screen, input) {
+  if (screen.open) {
+    await screen.open(page, input);
+  } else {
+    await screen.start(page);
+    await activate(page, control(page, screen.trigger), input);
+  }
+  await expect(page.locator(screen.view)).toBeVisible();
+}
+
+for (const screen of screens) {
+  test(`${screen.name} hides touch outlines and shows keyboard focus`, async ({
+    page,
+    context,
+  }) => {
+    const touchPage = await context.newPage();
+    await openScreen(touchPage, screen, "tap");
+    if (screen.tapFocusMayStay !== false) {
+      await expect(touchPage.locator(screen.focus)).toBeFocused();
+    }
+    await noRing(touchPage);
+    await touchPage.close();
+
+    await openScreen(page, screen, "keyboard");
+    await expect(page.locator(screen.focus)).toBeFocused();
+    if (screen.tab) await page.keyboard.press("Tab");
+    const focused = page.locator(screen.tab ?? screen.focus);
+    await expect(focused).toBeFocused();
+    await expect(focused).toHaveCSS("outline-style", "solid");
+    await expect(focused).toHaveCSS("outline-width", "2px");
+
+    await page.locator(screen.reset ?? screen.view).tap();
+    if (screen.settled) await expect(page.locator(screen.settled)).toBeFocused();
+    await noRing(page);
+  });
+}
