@@ -180,6 +180,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .dbtn {
+    --focus-offset: -4px;
     display: flex;
     align-items: center;
     min-height: 44px;
@@ -232,11 +233,6 @@
   .dbtn:active .tile {
     background: var(--card);
   }
-  .dbtn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -4px;
-    border-radius: 10px;
-  }
   .auto-slot {
     display: flex;
     align-items: center;
@@ -254,6 +250,7 @@
     --ic: 18px;
   }
   .hint-trigger {
+    --focus-offset: 1px;
     width: 44px;
     height: 44px;
     display: grid;
@@ -271,10 +268,6 @@
   }
   .hint-trigger:active {
     background: var(--neutral);
-  }
-  .hint-trigger:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
   }
   .hint-trigger:disabled {
     cursor: default;
@@ -297,9 +290,6 @@
     border-radius: 12px;
     margin-left: 4px;
   }
-  .tp:focus {
-    outline: none;
-  }
   .face {
     display: flex;
     align-items: center;
@@ -317,14 +307,6 @@
       background-color 160ms var(--ease-out),
       color 160ms var(--ease-out),
       box-shadow 160ms var(--ease-out);
-  }
-  .tp:focus-visible .face,
-  .tp:global(.modality-focus-ring):focus .face {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  :global(:root[data-modality="pointer"]) .tp:focus-visible .face {
-    outline: none;
   }
   .ts {
     display: inline-grid;

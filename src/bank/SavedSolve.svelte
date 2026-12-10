@@ -1,4 +1,5 @@
 <script>
+  import { moveFocus } from "../lib/focus.js";
   import { onMount } from "svelte";
   import Icon from "../journal/Icon.svelte";
   import { formatTime } from "../store.js";
@@ -11,7 +12,7 @@
     stamp.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
   );
   const savedTime = $derived(formatTime(Math.floor(effectiveMs / 1000)));
-  onMount(() => document.getElementById("sv-h")?.focus({ preventScroll: true }));
+  onMount(() => moveFocus(document.getElementById("sv-h"), { preventScroll: true }));
 </script>
 
 <section class="sv-view-panel" aria-labelledby="sv-h">
@@ -58,7 +59,6 @@
     margin: 0;
     font: 600 15px/1.3 var(--ui-font);
     color: var(--ui-soft);
-    outline: none;
     --ic: 18px;
   }
   h2 :global(svg) {
@@ -97,10 +97,6 @@
     font: 600 16px/1 var(--ui-font);
     cursor: pointer;
     --ic: 18px;
-  }
-  button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
   }
   .quiet {
     background: var(--neutral);

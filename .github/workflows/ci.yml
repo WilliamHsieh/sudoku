@@ -276,6 +276,7 @@ jobs:
           BASE: ${{ needs.changes.outputs.base }}
           HEAD: ${{ needs.changes.outputs.head }}
         run: |
+          npm run lint:focus-styles
           if [ -n "$BASE" ]; then
             changed=$(git diff --name-only --diff-filter=ACMR "$BASE" "$HEAD")
           else

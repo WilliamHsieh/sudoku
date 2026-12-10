@@ -1,4 +1,5 @@
 <script>
+  import { moveFocus } from "../lib/focus.js";
   import { onMount } from "svelte";
   import Icon from "../journal/Icon.svelte";
   import DiffLabel from "../journal/DiffLabel.svelte";
@@ -16,7 +17,7 @@
     const id = setTimeout(
       () => {
         if (!document.querySelector(".unlock-overlay"))
-          document.getElementById("sv-h")?.focus({ preventScroll: true });
+          moveFocus(document.getElementById("sv-h"), { preventScroll: true });
       },
       reduced ? 200 : 700
     );
@@ -121,7 +122,6 @@
     font: 600 15px/1.3 var(--ui-font);
     color: var(--cue-ink);
     --ic: 18px;
-    outline: none;
   }
   .separator {
     color: var(--sv-sep);
@@ -220,10 +220,6 @@
     font: 600 16px/1 var(--ui-font);
     cursor: pointer;
     --ic: 17px;
-  }
-  button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
   }
   .sv-done {
     height: 48px;

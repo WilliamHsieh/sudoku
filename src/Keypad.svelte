@@ -997,13 +997,6 @@
     line-height: 1;
     cursor: pointer;
   }
-  .coach .btn:focus {
-    outline: none;
-  }
-  .coach .btn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
 
   @media (prefers-reduced-motion: reduce) {
     .key,

@@ -98,6 +98,7 @@
   }
 
   .tool {
+    --focus-offset: -2px;
     appearance: none;
     border: none;
     background: transparent;
@@ -117,15 +118,6 @@
 
   .tool:active {
     background: var(--key-pressed);
-  }
-
-  .tool:focus {
-    outline: none;
-  }
-
-  .tool:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
   }
 
   .tool:disabled {

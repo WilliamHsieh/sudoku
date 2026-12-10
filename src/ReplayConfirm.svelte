@@ -1,4 +1,5 @@
 <script>
+  import { moveFocus, openDialog } from "./lib/focus.js";
   import { onMount } from "svelte";
   import { formatTime } from "./store.js";
   import { fmtTime } from "./journal/format.js";
@@ -14,14 +15,14 @@
       last = buttons.at(-1);
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
-      last?.focus();
+      moveFocus(last);
     } else if (!event.shiftKey && document.activeElement === last) {
       event.preventDefault();
-      first?.focus();
+      moveFocus(first);
     }
   }
   onMount(() => {
-    dialog?.showModal();
+    openDialog(dialog);
   });
 </script>
 
@@ -104,10 +105,6 @@
     font: 600 16px/1 var(--ui-font);
     cursor: pointer;
     --ic: 17px;
-  }
-  button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
   }
   .quiet {
     background: var(--neutral);

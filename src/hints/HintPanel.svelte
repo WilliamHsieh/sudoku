@@ -264,14 +264,10 @@
     cursor: default;
   }
   button {
+    --focus-offset: 3px;
     font: inherit;
     cursor: pointer;
     touch-action: manipulation;
-  }
-  button:focus-visible,
-  .hint-body:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
   }
   .hint-close {
     justify-self: end;
@@ -379,6 +375,7 @@
     padding: 16px;
   }
   .hint-body {
+    --focus-offset: 3px;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;

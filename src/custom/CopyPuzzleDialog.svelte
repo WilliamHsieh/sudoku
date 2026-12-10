@@ -1,4 +1,5 @@
 <script>
+  import { moveFocus, openDialog } from "../lib/focus.js";
   import Icon from "../journal/Icon.svelte";
   import {
     copyPuzzleString,
@@ -32,13 +33,13 @@
       feedback = "";
       linkFeedback = "";
       linkOpen = false;
-      dialogEl.showModal();
-      selectDigits();
+      openDialog(dialogEl, { initial: digitsEl, preventScroll: true });
+      digitsEl?.select();
     } else if (!open && dialogEl.open) dialogEl.close();
   });
 
   function selectDigits() {
-    digitsEl?.focus({ preventScroll: true });
+    moveFocus(digitsEl, { preventScroll: true });
     digitsEl?.select();
   }
   function close() {
@@ -65,7 +66,7 @@
           ? "Link copied."
           : (result.error ?? "Select and copy the link manually.");
     if (result.status === "failed") {
-      linkEl?.focus({ preventScroll: true });
+      moveFocus(linkEl, { preventScroll: true });
       linkEl?.select();
     }
   }
@@ -162,24 +163,16 @@
   .copy-dialog::backdrop {
     background: var(--overlay-pr6);
   }
-  .copy-dialog:focus {
-    outline: none;
-  }
   button,
   textarea,
   input {
+    --focus-offset: 3px;
     font: inherit;
   }
   button {
+    --focus-offset: 3px;
     cursor: pointer;
     touch-action: manipulation;
-  }
-  button:focus-visible,
-  textarea:focus-visible,
-  input:focus-visible,
-  summary:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
   }
   .dialog-heading {
     display: flex;
@@ -220,6 +213,7 @@
     font-weight: 600;
   }
   textarea {
+    --focus-offset: 3px;
     display: block;
     width: 100%;
     box-sizing: border-box;
@@ -280,6 +274,7 @@
     border-top: 1px solid var(--hair);
   }
   summary {
+    --focus-offset: 3px;
     display: flex;
     align-items: center;
     justify-content: space-between;

@@ -1,4 +1,6 @@
 <script>
+  import { moveFocus } from "./lib/focus.js";
+  import { installModality } from "./lib/modality.js";
   /* global __SUDOKU_BUILD__ */
   import { installAutoUpdate, createUpdateAction, reloadForUpdate } from "./auto-update-browser.js";
   import { paintBoard, discardPaint, beginSpaceHold, endSpaceHold } from "./paint-actions.js";
@@ -118,7 +120,7 @@
     hints.close();
     hintFrame = null;
     await tick();
-    document.getElementById("hint-trigger")?.focus({ preventScroll: true });
+    focusId("hint-trigger");
   }
 
   function openHint() {
@@ -184,23 +186,9 @@
     return ids;
   });
 
-  /**
-   * Move focus after a pause or resume.
-   * The ring follows the last input: keyboard keeps `:focus-visible`,
-   * pointer and touch do not. `focusVisible` is set where the browser
-   * supports it; `modality-focus-ring` and `data-modality` cover the rest.
-   * @param {string} id
-   */
+  /** @param {string} id */
   function focusId(id) {
-    const el = document.getElementById(id);
-    if (!(el instanceof HTMLElement)) return;
-    const keyboard = document.documentElement.dataset.modality === "keyboard";
-    for (const other of ["time-control", "resume"]) {
-      if (other !== id) document.getElementById(other)?.classList.remove("modality-focus-ring");
-    }
-    el.classList.toggle("modality-focus-ring", keyboard);
-    const options = { preventScroll: true, focusVisible: keyboard };
-    el.focus(options);
+    moveFocus(document.getElementById(id), { preventScroll: true });
   }
 
   /** @param {boolean} nowPaused */
@@ -231,7 +219,7 @@
     const el = [...document.querySelectorAll("[data-more]")].find(
       (node) => node instanceof HTMLElement && node.offsetParent
     );
-    if (el instanceof HTMLElement) el.focus({ preventScroll: true });
+    moveFocus(el, { preventScroll: true });
   }
 
   const CELL_IDS = Array.from({ length: 81 }, (_, i) => i);
@@ -279,7 +267,7 @@
       await tick();
       document.querySelector(".bank-pages h1")?.setAttribute("tabindex", "-1");
       const heading = document.querySelector(".bank-pages h1");
-      if (heading instanceof HTMLElement) heading.focus();
+      moveFocus(heading);
     } catch (e) {
       showToast(e.message, false, 3500);
     }
@@ -539,7 +527,7 @@
   async function cancelReplay() {
     replayConfirm = false;
     await tick();
-    document.getElementById("sv-replay")?.focus({ preventScroll: true });
+    focusId("sv-replay");
   }
   async function confirmReplay() {
     if (!(savedItem || savedCustom) || busy) return;
@@ -920,7 +908,7 @@
     await navigate(route === "custom" ? route : "home");
     resumeStatus = "Custom puzzle. Enter the given numbers or paste a puzzle.";
     const cell = document.querySelector(".custom-editor .input-cell[tabindex='0']");
-    if (cell instanceof HTMLElement) cell.focus({ preventScroll: true });
+    moveFocus(cell, { preventScroll: true });
   }
 
   async function closeCustomPuzzle() {
@@ -933,7 +921,7 @@
     const entry = [...document.querySelectorAll(".custom-entry")].find(
       (node) => node instanceof HTMLElement && node.getClientRects().length > 0
     );
-    if (entry instanceof HTMLElement) entry.focus({ preventScroll: true });
+    moveFocus(entry, { preventScroll: true });
   }
 
   function handleLoadPuzzle() {
@@ -978,7 +966,7 @@
       const heading = document.querySelector(".bank-pages h1");
       if (heading instanceof HTMLElement) {
         heading.tabIndex = -1;
-        heading.focus();
+        moveFocus(heading);
       }
     } else if (game.solved) focusId("sv-h");
     else focusMore();
@@ -1008,6 +996,7 @@
   }
 
   onMount(() => {
+    const stopModality = installModality();
     void bank.init();
     window.addEventListener("pointerdown", releaseViewFocus, true);
     const mq = window.matchMedia(NARROW_MQ);
@@ -1046,16 +1035,7 @@
           .map((animation) => animation.finished)
       )
     );
-    /** @param {KeyboardEvent} event */
-    const noteKey = (event) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      document.documentElement.dataset.modality = "keyboard";
-    };
-    const notePointer = () => {
-      document.documentElement.dataset.modality = "pointer";
-    };
-    window.addEventListener("keydown", noteKey, true);
-    window.addEventListener("pointerdown", notePointer, true);
+
     /** First departure signal; later hidden/pagehide events must not shorten the absence. */
     let hiddenAt = /** @type {number | null} */ (null);
     const isHidden = () => document.hidden || document.visibilityState === "hidden";
@@ -1155,8 +1135,7 @@
       window.removeEventListener("pageshow", onReturn);
       document.removeEventListener("freeze", onAway);
       document.removeEventListener("resume", onReturn);
-      window.removeEventListener("keydown", noteKey, true);
-      window.removeEventListener("pointerdown", notePointer, true);
+      stopModality();
       playUi.onAutoResume(null);
       playUi.bindRevealCompletion(null);
       game.setBeforeMutate(() => {});
@@ -1843,13 +1822,10 @@
     color: var(--ui-soft);
   }
   .keyboard-help summary {
+    --focus-offset: 4px;
     width: fit-content;
     cursor: pointer;
     border-radius: 4px;
-  }
-  .keyboard-help summary:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 4px;
   }
   .keyboard-help dl {
     display: grid;

@@ -200,6 +200,7 @@
     font-family: var(--ui-font);
   }
   button {
+    --focus-offset: -2px;
     appearance: none;
     background: none;
     border: 0;
@@ -207,10 +208,6 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
-  }
-  button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
   }
   button:disabled {
     cursor: wait;
@@ -473,14 +470,12 @@
     display: none;
   }
   .uf-delete {
+    --focus-color: white;
     flex: 0 0 88px;
     scroll-snap-align: end;
     color: white;
     background: #c92c28;
     font-weight: 600;
-  }
-  .uf-delete:focus-visible {
-    outline-color: white;
   }
   .uf {
     flex: 0 0 100%;
