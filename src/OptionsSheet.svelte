@@ -288,8 +288,17 @@
         const initial = where === "restart" ? (actionRow ?? cueRow) : cueRow;
         openDialog(optsEl, { initial: confirmExit ? undefined : initial, preventScroll: true });
       } else if (modal === "confirm") {
-        openDialog(confirmEl, { initial: cancelBtn, preventScroll: true });
+        const dialog = confirmEl;
+        const initial = cancelBtn;
+        openDialog(dialog, { initial, preventScroll: true });
         handoffSheet();
+        if (action !== "restart") {
+          // WebKit can move focus back to the dialog after keyboard activation.
+          requestAnimationFrame(() => {
+            if (dialog.open && document.activeElement === dialog)
+              moveFocus(initial, { preventScroll: true });
+          });
+        }
       } else {
         dropHandoff();
         sheetParked = false;
