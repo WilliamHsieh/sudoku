@@ -2,7 +2,7 @@
   import { formatDay } from "../game/daily.js";
   import Icon from "../journal/Icon.svelte";
   import { formatTime } from "../store.js";
-  import { LEVELS, levelName, modeName, lockedMessage } from "./ui-copy.js";
+  import { LEVELS, levelName, modeName, lockedMessage, unfinishedTitle } from "./ui-copy.js";
   import { showToast } from "../keypad-actions.js";
   import PuzzleList from "./PuzzleList.svelte";
   import { selectDailyPuzzle } from "./select.js";
@@ -167,9 +167,11 @@
                   if (row?.scrollLeft > 0) row.scrollLeft = 0;
                   else onresume(slot.attemptId);
                 }}
-                ><span class="uf-title">Resume {date(slot.updatedAt)} · {name}</span><span
-                  class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span
-                ><span class="well"><Icon name="play" /></span></button
+                ><span class="uf-title"
+                  ><span class="sr-only">Resume&nbsp;</span>{unfinishedTitle(slot, date)}</span
+                ><span class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span><span
+                  class="well"><Icon name="play" /></span
+                ></button
               >
               <button
                 class="uf-delete"
@@ -486,19 +488,26 @@
     gap: 12px;
     width: 100%;
     min-height: 52px;
-    padding: 0 4px;
+    padding: 6px 4px;
     text-align: left;
     border-radius: 8px;
   }
   .uf:hover {
     background: var(--neutral-2);
   }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .uf-title {
+    position: relative;
     font-size: 16px;
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .uf-time {
     font-size: 15px;
@@ -597,7 +606,7 @@
     }
     .uf {
       min-height: 60px;
-      padding: 0 8px;
+      padding: 6px 8px;
     }
     .uf-title {
       font-size: 17px;

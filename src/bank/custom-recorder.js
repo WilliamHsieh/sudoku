@@ -178,6 +178,7 @@ export function customPuzzles(slots) {
       .filter((s) => !s.completed && !s.unplayed)
       .sort((a, b) => b.updatedAt - a.updatedAt)[0];
     const label = group[0].label ?? CUSTOM_LABEL;
+    const puzzleDate = /^(?:Daily|NYT) (\d{4}-\d{2}-\d{2}) · /.exec(label)?.[1] ?? null;
     const latest = solves.at(-1);
     const solveMs = latest ? latest.elapsed * 1000 : null;
     return {
@@ -186,6 +187,7 @@ export function customPuzzles(slots) {
       name: label === CUSTOM_LABEL ? `Custom #${i + 1}` : label,
       label,
       source: label === CUSTOM_LABEL ? null : label.replace(/ \d{4}-\d{2}-\d{2} ·/, ""),
+      puzzleDate,
       openedAt: opened(group[0]),
       playedAt: Math.max(...group.map((s) => s.updatedAt)),
       state: active ? (latest ? "replaying" : "in_progress") : latest ? "solved" : "unsolved",

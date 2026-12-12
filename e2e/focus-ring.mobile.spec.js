@@ -52,7 +52,7 @@ async function finish(page, input, count) {
   const { last, digit } = await seed(page, { count });
   await page.getByRole("button", { name: /Unfinished/ }).tap();
   await page
-    .getByRole("button", { name: /Resume .* · L3/ })
+    .getByRole("button", { name: /Resume L3/ })
     .last()
     .tap();
   await expect(page.locator(".board > .cell")).toHaveCount(81);

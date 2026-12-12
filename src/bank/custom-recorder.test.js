@@ -184,7 +184,12 @@ describe("customPuzzles", () => {
       playedAt: 60,
       openedAt: 20,
     });
-    expect(items[2]).toMatchObject({ source: "NYT Hard", solvedAt: 41, active: null });
+    expect(items[2]).toMatchObject({
+      source: "NYT Hard",
+      puzzleDate: "2026-11-10",
+      solvedAt: 41,
+      active: null,
+    });
     expect(items[0]).toMatchObject({ solves: [], active: { attemptId: "start" } });
   });
   it.each([
