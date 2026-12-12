@@ -10,9 +10,9 @@ describe("unfinishedTitle", () => {
     ["easy", "Easy"],
     ["medium", "Medium"],
     ["hard", "Hard"],
-  ])("labels a Home %s game Daily with its start day", (mode, name) => {
+  ])("labels a Home %s game with its start day and mode", (mode, name) => {
     const slot = { mode, level: 3, startedAt: at(2026, 11, 11), updatedAt: at(2026, 12, 2) };
-    expect(unfinishedTitle(slot, short)).toBe(`Daily 2026-11-11 · ${name}`);
+    expect(unfinishedTitle(slot, short)).toBe(`2026-11-11 · ${name}`);
   });
   it("uses the local start day, not the save day or the UTC day", () => {
     const late = {
@@ -21,14 +21,14 @@ describe("unfinishedTitle", () => {
       startedAt: at(2026, 12, 9, 23),
       updatedAt: at(2026, 12, 10, 1),
     };
-    expect(unfinishedTitle(late, short)).toBe("Daily 2026-12-09 · Medium");
+    expect(unfinishedTitle(late, short)).toBe("2026-12-09 · Medium");
     const early = {
       mode: "hard",
       level: 5,
       startedAt: at(2026, 1, 5, 0),
       updatedAt: at(2026, 1, 6, 0),
     };
-    expect(unfinishedTitle(early, short)).toBe("Daily 2026-01-05 · Hard");
+    expect(unfinishedTitle(early, short)).toBe("2026-01-05 · Hard");
   });
   it.each(["manual", "sequential"])("shows only the level for a %s game", (mode) => {
     expect(unfinishedTitle({ mode, level: 4, startedAt: at(2026, 11, 11) }, short)).toBe("L4");

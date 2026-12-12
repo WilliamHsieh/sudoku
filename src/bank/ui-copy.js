@@ -16,8 +16,8 @@ export function lockedMessage(level, highest, count) {
 
 const HOME_MODES = ["easy", "medium", "hard"];
 const LEVEL_MODES = ["manual", "sequential"];
-/** Unfinished row text. A Home Easy/Medium/Hard game is that day's Daily and
- * keeps the local day it was started on. A level picked from Choose L1–L8 is just its level.
+/** Unfinished row text. A Home Easy/Medium/Hard game shows the local day it was
+ * started on and its mode. A level picked from Choose L1–L8 is just its level.
  * Saved Daily/NYT labels and custom boards keep their label. Any other mode (a save this
  * version cannot classify) falls back to the start date and name.
  * @param {{mode: string, level?: number, label?: string, puzzleDate?: string | null, startedAt: number}} slot
@@ -25,7 +25,7 @@ const LEVEL_MODES = ["manual", "sequential"];
 export function unfinishedTitle(slot, shortDate) {
   const { mode, startedAt } = slot;
   if (HOME_MODES.includes(mode) && Number.isFinite(startedAt))
-    return `Daily ${formatDay(new Date(startedAt))} · ${modeName(mode, slot.level)}`;
+    return `${formatDay(new Date(startedAt))} · ${modeName(mode, slot.level)}`;
   if (LEVEL_MODES.includes(mode)) return modeName(mode, slot.level);
   const name = (mode === "custom" && slot.label) || modeName(mode, slot.level);
   return slot.puzzleDate ? name : `${shortDate(startedAt)} · ${name}`;

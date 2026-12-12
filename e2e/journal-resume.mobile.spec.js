@@ -102,19 +102,17 @@ const visibleTitles = (page) =>
 test.describe("dates in Unfinished", () => {
   test.use({ timezoneId: "America/Los_Angeles" });
 
-  test("a Home Medium game is a Daily row that keeps its start day after Resume", async ({
-    page,
-  }) => {
+  test("a Home Medium game keeps its start day after Resume", async ({ page }) => {
     await seed(page, { mode: "medium" });
     await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    const saved = page.locator(".uf-title", { hasText: "Daily 2026-11-11 · Medium" });
+    const saved = page.locator(".uf-title", { hasText: "2026-11-11 · Medium" });
     await saved.click();
     await expect(page.locator(".board")).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(saved).toBeVisible();
-    await expect(page.getByText(/Daily 2026-12-02/)).toHaveCount(0);
-    await expect.poll(() => visibleTitles(page)).toEqual(["Daily 2026-11-11 · Medium"]);
+    await expect(page.getByText(/2026-12-02 · Medium/)).toHaveCount(0);
+    await expect.poll(() => visibleTitles(page)).toEqual(["2026-11-11 · Medium"]);
     const clipped = await page.locator(".uf-title").evaluate((el) => ({
       overflowX: el.scrollWidth > el.clientWidth,
       overflowY: el.scrollHeight > el.clientHeight,
@@ -129,12 +127,12 @@ test.describe("dates in Unfinished", () => {
   }) => {
     await seed(page, { mode: "medium" });
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    await expect.poll(() => visibleTitles(page)).toEqual(["Daily 2026-11-11 · Medium"]);
+    await expect.poll(() => visibleTitles(page)).toEqual(["2026-11-11 · Medium"]);
     // Screen readers hear "Resume", the title and the elapsed time, as before the visible prefix was removed.
     const time = await page.locator(".uf-time").innerText();
     await expect(
       page.getByRole("button", {
-        name: `Resume Daily 2026-11-11 · Medium ${time}`,
+        name: `Resume 2026-11-11 · Medium ${time}`,
         exact: true,
       })
     ).toHaveCount(1);
@@ -145,10 +143,10 @@ test.describe("dates in Unfinished", () => {
     ["easy", "Easy"],
     ["hard", "Hard"],
   ]) {
-    test(`a Home ${name} game reads Daily <start day> · ${name}`, async ({ page }) => {
+    test(`a Home ${name} game reads <start day> · ${name}`, async ({ page }) => {
       await seed(page, { mode });
       await page.getByRole("button", { name: /Unfinished/ }).click();
-      await expect.poll(() => visibleTitles(page)).toEqual([`Daily 2026-11-11 · ${name}`]);
+      await expect.poll(() => visibleTitles(page)).toEqual([`2026-11-11 · ${name}`]);
     });
   }
 
@@ -167,7 +165,7 @@ test.describe("dates in Unfinished", () => {
   });
 
   for (const [options, row] of [
-    [{ mode: "medium" }, "Daily 2026-11-11 · Medium"],
+    [{ mode: "medium" }, "2026-11-11 · Medium"],
     [{ level: 4, highest: 4 }, "L4"],
   ]) {
     test(`${row} is not a Custom puzzle`, async ({ page }) => {
