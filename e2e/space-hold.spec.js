@@ -27,7 +27,8 @@ test("Space holds a shown digit across clicks and drags, committing one undo on 
   await t.to(42);
   await t.to(41);
   await t.up();
-  for (const i of [37, 38, 41, 42]) await expect(cell(page, i)).toHaveAttribute("data-notes", "5");
+  for (const i of [37, 38, 41]) await expect(cell(page, i)).toHaveAttribute("data-notes", "5");
+  await expect(cell(page, 42)).toHaveAttribute("data-notes", ""); // Slid back from 42 to 41: 42 is cancelled.
   await expect(page.locator("#undo")).toBeDisabled();
   await page.keyboard.down("Space"); // OS repeat must not toggle or commit.
   await expect(page.locator("#undo")).toBeDisabled();
@@ -36,7 +37,7 @@ test("Space holds a shown digit across clicks and drags, committing one undo on 
   await expect(page.locator("#keypad")).toHaveAttribute("data-locked", "0");
   await expect(page.locator("#keypad")).toHaveAttribute("data-shown", "5");
   await expect(page.locator(".normal-hint")).not.toContainText("5 held");
-  await expect(page.locator(".play .sr-only[aria-live]")).toHaveText("Added 5 to 4 cells");
+  await expect(page.locator(".play .sr-only[aria-live]")).toHaveText("Added 5 to 3 cells");
   await page.keyboard.press("Control+z");
   for (const i of [37, 38, 41, 42]) await expect(cell(page, i)).toHaveAttribute("data-notes", "");
   await expect(page.locator("#undo")).toBeDisabled();

@@ -193,10 +193,10 @@ export function paintCases(mobile) {
       "rgb(155, 188, 226) 0px 0px 0px 3px inset"
     );
     await expect(page.locator("#undo")).toBeDisabled(); // Still a draft.
-    await t.to(37); // Revisiting does not reverse the brush.
+    await t.to(37); // Sliding back along the same path cancels the cells slid back out of.
     await t.up();
     await expect(page.locator(".play .sr-only[aria-live]")).toHaveText(
-      "Added 5 to 4 cells; 1 cell refused"
+      "Added 5 to 1 cell; 1 cell refused"
     );
     await page.locator("#undo").evaluate((el) => el.click());
     for (const i of [37, 38, 41, 42]) await expect(cell(page, i)).toHaveAttribute("data-notes", "");
@@ -341,11 +341,11 @@ export function paintCases(mobile) {
     await t.to(12); // Revisits do not inflate the refused count.
     await t.to(16);
     for (const i of [15, 16]) await expect(cell(page, i)).toHaveAttribute("data-notes", "5");
-    await t.to(14); // A later refusal is still silent.
+    await t.to(7); // Straight up from 16 onto a refused cell off the path; still silent.
     await expect(cell(page, 4)).not.toHaveClass(/blocked/);
     await t.up();
     await expect(page.locator(".play .sr-only[aria-live]")).toHaveText(
-      "Added 5 to 2 cells; 3 cells refused"
+      "Added 5 to 2 cells; 4 cells refused"
     );
     await expect(page.locator(".toast")).toHaveText(
       "Can't place 5 — already in row, column or box"

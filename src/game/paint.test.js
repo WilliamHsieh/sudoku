@@ -1,7 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { newGame, setAnswer, toggleCandidate, hasCandidate } from "./game.js";
 import { createHistory, commit, undo } from "./history.js";
-import { createStroke, paintCell, strokeMarks, strokeResult, strokeAnnouncement } from "./paint.js";
+import {
+  breakPath,
+  createStroke,
+  paintCell,
+  strokeMarks,
+  strokeResult,
+  strokeAnnouncement,
+} from "./paint.js";
 
 /** @param {import("./game.js").NotesMode} [notesMode] */
 const blank = (notesMode = "manual") => newGame("0".repeat(81), { notesMode });
@@ -144,3 +151,84 @@ it("announces singular removal and plural refusals", () => {
   s.refused = new Set([1, 2]);
   expect(strokeAnnouncement(s)).toBe("Removed 5 from 1 cell; 2 cells refused");
 });
+
+describe.each(/** @type {import("./game.js").NotesMode[]} */ (["manual", "auto"]))(
+  "%s retracing a drag",
+  (mode) => {
+    const notes = (
+      /** @type {ReturnType<typeof createStroke>} */ s,
+      /** @type {number[]} */ cells
+    ) => cells.map((i) => hasCandidate(s.state, i, 5));
+
+    it("undoes cells left behind when the finger goes back along the same path, and redoes them going forward", () => {
+      const before = blank(mode);
+      const on = mode === "auto";
+      const s = createStroke(before, 5);
+      [0, 1, 2, 3].forEach((i) => paintCell(s, i));
+      expect(notes(s, [0, 1, 2, 3])).toEqual([!on, !on, !on, !on]);
+      paintCell(s, 2);
+      expect(notes(s, [0, 1, 2, 3])).toEqual([!on, !on, !on, on]);
+      paintCell(s, 1);
+      expect(notes(s, [0, 1, 2, 3])).toEqual([!on, !on, on, on]);
+      expect(strokeMarks(s).tint).toEqual(new Set([0, 1]));
+      paintCell(s, 2);
+      expect(notes(s, [0, 1, 2, 3])).toEqual([!on, !on, !on, on]);
+      paintCell(s, 1);
+      paintCell(s, 0);
+      expect(notes(s, [0, 1, 2, 3])).toEqual([!on, on, on, on]);
+      expect(strokeAnnouncement(s)).toBe(
+        mode === "auto" ? "Removed 5 from 1 cell" : "Added 5 to 1 cell"
+      );
+    });
+
+    it("restores cells a remove drag slides back out of", () => {
+      let before = blank(mode);
+      for (const i of [0, 1, 2]) before = toggleCandidate(before, i, 5).state;
+      const had = hasCandidate(before, 0, 5);
+      const s = createStroke(before, 5);
+      [0, 1, 2].forEach((i) => paintCell(s, i));
+      expect(s.brush).toBe(had ? "remove" : "add");
+      paintCell(s, 1);
+      paintCell(s, 0);
+      // The first cell of the drag stays changed; only cells slid back out of are undone.
+      expect(notes(s, [0, 1, 2])).toEqual([!had, had, had]);
+      expect(strokeResult(s)).not.toBe(before);
+    });
+
+    it("does not undo a cell reached again by a different route", () => {
+      // 0 1 2
+      // 9 10 11: loop 0-1-2-11-10-9-0 returns to 0 off the path.
+      const before = blank(mode);
+      const on = mode === "auto";
+      const s = createStroke(before, 5);
+      [0, 1, 2, 11, 10, 9, 0].forEach((i) => paintCell(s, i));
+      expect(notes(s, [0, 1, 2, 9, 10, 11])).toEqual(Array(6).fill(!on));
+      // Back to 9, the cell before 0 on this loop, retraces and undoes 0...
+      // which was already painted by the first visit, so it keeps that mark.
+      paintCell(s, 9);
+      expect(notes(s, [0, 9])).toEqual([!on, !on]);
+      paintCell(s, 10);
+      expect(notes(s, [9, 10])).toEqual([on, !on]);
+    });
+
+    it("never retraces across a lift between contacts of one stroke", () => {
+      const before = blank(mode);
+      const on = mode === "auto";
+      const s = createStroke(before, 5);
+      [0, 1, 2].forEach((i) => paintCell(s, i));
+      breakPath(s);
+      paintCell(s, 1);
+      expect(notes(s, [0, 1, 2])).toEqual([!on, !on, !on]);
+      paintCell(s, 2);
+      expect(notes(s, [0, 1, 2])).toEqual([!on, !on, !on]);
+    });
+
+    it("keeps a single tap a plain toggle", () => {
+      const before = blank(mode);
+      const t = createStroke(before, 5);
+      paintCell(t, 10);
+      paintCell(t, 10);
+      expect(hasCandidate(t.state, 10, 5)).toBe(mode !== "auto");
+    });
+  }
+);
