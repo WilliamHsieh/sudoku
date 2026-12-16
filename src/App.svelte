@@ -1,4 +1,5 @@
 <script>
+  import { createStartAbsence } from "./play/start-absence.js";
   import { moveFocus } from "./lib/focus.js";
   import { installModality } from "./lib/modality.js";
   /* global __SUDOKU_BUILD__ */
@@ -284,9 +285,11 @@
     url.searchParams.delete("q");
     history.replaceState(history.state, "", url);
   }
+  let pendingStart = /** @type {ReturnType<typeof createStartAbsence> | null} */ (null);
   async function startBank(mode, level) {
     if (busy) return;
     busy = true;
+    pendingStart = createStartAbsence();
     try {
       game.bankLifecycle("pause");
       await game.flushProgress(true);
@@ -303,6 +306,7 @@
     } catch (e) {
       showToast(e.message, false, 3500);
     } finally {
+      pendingStart = null;
       busy = false;
     }
   }
@@ -388,6 +392,7 @@
     }
     if (busy) return;
     busy = true;
+    pendingStart = createStartAbsence();
     try {
       const selection = await bank.choose("manual", chosenLevel, item.puzzle);
       if (!(await game.startBank(bank.meta(selection))))
@@ -398,6 +403,7 @@
     } catch (e) {
       showToast(e.message, false, 3500);
     } finally {
+      pendingStart = null;
       busy = false;
     }
   }
@@ -464,6 +470,7 @@
     if (!customReady) return;
     const parsed = parsePuzzleInput(customRaw);
     if (!parsed.ok) return;
+    pendingStart = createStartAbsence();
     try {
       if (!(await openKnownCustom(parsed.puzzle))) {
         if (!(await game.startCustom(parsed.puzzle))) return;
@@ -473,6 +480,8 @@
     } catch (e) {
       showToast(e.message, false, 3500);
       return;
+    } finally {
+      pendingStart = null;
     }
     returnRoute = route;
     const url = new URL(window.location.href);
@@ -945,6 +954,20 @@
     moveFocus(entry, { preventScroll: true });
   }
 
+  /** First departure signal; later hidden/pagehide events must not shorten the absence. */
+  let hiddenAt = /** @type {number | null} */ (null);
+  /** @param {number} away */
+  function resumeAfterAbsence(away) {
+    const silent = showPages;
+    let result;
+    flushSync(() => {
+      result = playUi.noteVisible(away, { silent });
+      shortReturn = result === "quiet" && !silent;
+    });
+    if (result === "announced") void announceResumed();
+    else if (result === "quiet" && !silent) void focusAfterPause(false);
+  }
+
   function handleLoadPuzzle() {
     showCover = false;
     coverLeaving = false;
@@ -953,6 +976,15 @@
     playUi.start();
     viewMotion = true;
     showPages = false;
+
+    // Pause before Timer mounts, even if the whole absence fell inside the save.
+    if (!pendingStart || game.solved) return;
+    const { leftAt, awayMs } = pendingStart;
+    if (leftAt === null && awayMs === null) return;
+    hiddenAt = leftAt;
+    backgroundCover = true;
+    if (playUi.noteHidden()) void focusAfterPause(true);
+    if (awayMs !== null) resumeAfterAbsence(awayMs);
   }
 
   const UPDATE_COPY = "New version ready. Update available.";
@@ -1057,8 +1089,6 @@
       )
     );
 
-    /** First departure signal; later hidden/pagehide events must not shorten the absence. */
-    let hiddenAt = /** @type {number | null} */ (null);
     const isHidden = () => document.hidden || document.visibilityState === "hidden";
     const onAway = (event) => {
       const recordDeparture = () => {
@@ -1066,6 +1096,7 @@
         else if (event?.type === "visibilitychange" && isHidden()) game.bankLifecycle("background");
       };
       if (game.replaying) game.flushProgress();
+      if (showPages) pendingStart?.leave();
       if (showPages || game.solved) {
         // Clear #58's view/entry announcement without pausing these views.
         resumeStatus = "";
@@ -1088,17 +1119,12 @@
       recordDeparture();
     };
     const onReturn = () => {
-      if (isHidden() || hiddenAt === null) return;
+      if (isHidden()) return;
+      pendingStart?.returnToPage();
+      if (hiddenAt === null) return;
       const away = Date.now() - hiddenAt;
       hiddenAt = null;
-      const silent = showPages;
-      let result;
-      flushSync(() => {
-        result = playUi.noteVisible(away, { silent });
-        shortReturn = result === "quiet" && !silent;
-      });
-      if (result === "announced") void announceResumed();
-      else if (result === "quiet" && !silent) void focusAfterPause(false);
+      resumeAfterAbsence(away);
     };
     const onVis = (event) => (isHidden() ? onAway(event) : onReturn());
     /** @param {FocusEvent} event */
