@@ -956,7 +956,6 @@
 
   /** First departure signal; later hidden/pagehide events must not shorten the absence. */
   let hiddenAt = /** @type {number | null} */ (null);
-  const isHidden = () => document.hidden || document.visibilityState === "hidden";
   /** @param {number} away */
   function resumeAfterAbsence(away) {
     const silent = showPages;
@@ -979,14 +978,13 @@
     showPages = false;
 
     // Pause before Timer mounts, even if the whole absence fell inside the save.
-    if (game.solved) return;
-    const leftAt = pendingStart?.leftAt ?? (isHidden() ? Date.now() : null);
-    const away = pendingStart?.awayMs ?? null;
-    if (leftAt === null && away === null) return;
+    if (!pendingStart || game.solved) return;
+    const { leftAt, awayMs } = pendingStart;
+    if (leftAt === null && awayMs === null) return;
     hiddenAt = leftAt;
     backgroundCover = true;
     if (playUi.noteHidden()) void focusAfterPause(true);
-    if (leftAt === null && away !== null) resumeAfterAbsence(away);
+    if (awayMs !== null) resumeAfterAbsence(awayMs);
   }
 
   const UPDATE_COPY = "New version ready. Update available.";
@@ -1091,6 +1089,7 @@
       )
     );
 
+    const isHidden = () => document.hidden || document.visibilityState === "hidden";
     const onAway = (event) => {
       const recordDeparture = () => {
         if (event?.type === "pagehide") game.bankLifecycle("close");
