@@ -7,6 +7,7 @@ import {
   strokeMarks,
   strokeResult,
   strokeAnnouncement,
+  breakPath,
 } from "./game/paint.js";
 import {
   flashBlocked,
@@ -87,7 +88,8 @@ export function beginPaint(d, kind) {
 
 /** @param {number} i */
 export function enterPaint(i) {
-  if (!stroke || stroke.visited.has(i)) return;
+  // Visited cells still reach the stroke so that retracing back onto them can undo.
+  if (!stroke) return;
   const blocked = stroke.blockers.length > 0;
   paintCell(stroke, i);
   game.previewStroke(stroke.state);
@@ -219,6 +221,7 @@ export function paintBoard(board) {
     if (e.pointerId !== pid) return;
     clickUntil = performance.now() + 700;
     if (mode === "hold") {
+      if (stroke) breakPath(stroke);
       release();
       padUi.finger = -1;
     } else finishPaint();

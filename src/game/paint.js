@@ -2,6 +2,10 @@
 import { hasCandidate, isEditable, valueAt, toggleCandidate } from "./game.js";
 import { changedCells } from "./history.js";
 
+/**
+ * @typedef {{ i: number, before: number[] }} PathEntry
+ */
+
 /** @param {import('./game.js').GameState} before @param {number} d */
 export function createStroke(before, d) {
   return {
@@ -13,11 +17,54 @@ export function createStroke(before, d) {
     refused: new Set(),
     visited: new Set(),
     blockers: /** @type {number[]} */ ([]),
+    // Continuous finger paths, one per board contact; retracing pops the last entry.
+    paths: /** @type {PathEntry[][]} */ ([]),
   };
 }
 
-/** Set a crossed cell to the fixed brush state. @param {ReturnType<typeof createStroke>} s @param {number} i */
+const NOTE_FIELDS = /** @type {const} */ (["manualNotes", "autoAdded", "autoRemoved"]);
+
+/** Start a new continuous contact; lifts between contacts never count as retracing. */
+/** @param {ReturnType<typeof createStroke>} s */
+export function breakPath(s) {
+  if (s.paths.at(-1)?.length) s.paths.push([]);
+}
+
+/** Copy a cell's note fields back. @param {import('./game.js').GameState} state @param {number} i @param {number[]} saved */
+function restoreNotes(state, i, saved) {
+  const next = /** @type {any} */ ({ ...state });
+  NOTE_FIELDS.forEach((key, k) => {
+    const arr = state[key].slice();
+    arr[i] = saved[k];
+    next[key] = arr;
+  });
+  return next;
+}
+
+/**
+ * Enter a crossed cell. Moving back onto the cell just before the current one on
+ * the same continuous path retraces: the current cell returns to how it was before
+ * this stroke touched it. Any other entry paints with the fixed brush.
+ * @param {ReturnType<typeof createStroke>} s @param {number} i
+ */
 export function paintCell(s, i) {
+  const path = s.paths.at(-1);
+  if (path?.length) {
+    if (path.at(-1)?.i === i) return;
+    if (path.length >= 2 && path[path.length - 2].i === i) {
+      const left = /** @type {PathEntry} */ (path.pop());
+      s.state = restoreNotes(s.state, left.i, left.before);
+      const onPath = s.paths.some((p) => p.some((e) => e.i === left.i));
+      if (!onPath) {
+        s.visited.delete(left.i);
+        s.touched.delete(left.i);
+      }
+      return;
+    }
+  }
+  const saved = NOTE_FIELDS.map((key) => s.state[key][i]);
+  if (!s.paths.length) s.paths.push([]);
+  /** @type {PathEntry[]} */ (s.paths.at(-1)).push({ i, before: saved });
   if (s.visited.has(i)) return;
   s.visited.add(i);
   if (!isEditable(s.state, i) || valueAt(s.state, i)) return;
