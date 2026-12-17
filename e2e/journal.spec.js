@@ -19,10 +19,10 @@ for (const width of [390, 1280]) {
     await locked.hover();
     await expect(locked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await locked.click({ force: true });
-    await expect(page.locator(".toast")).toHaveText("再解 3 題 L3，解鎖 L4");
+    await expect(page.locator(".toast")).toHaveText("Solve 3 more L3 puzzles to unlock L4");
     await expect(page.getByRole("tablist", { name: "Filter" })).toHaveCount(0);
     await page.getByRole("button", { name: /^L6 / }).click({ force: true });
-    await expect(page.locator(".toast")).toHaveText("先解鎖 L4 和 L5，才能玩 L6");
+    await expect(page.locator(".toast")).toHaveText("Unlock L4 and L5 first to play L6");
   });
   test(`lists filter statuses and Next skips active boards (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -43,11 +43,11 @@ for (const width of [390, 1280]) {
 test("cold start and all-open chooser show the signed status copy", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Choose L1–L8" }).click();
-  await expect(page.locator(".status")).toHaveText("解 10 題 L3，解鎖 L4");
+  await expect(page.locator(".status")).toHaveText("Solve 10 L3 puzzles to unlock L4");
   await expect(page.locator(".levels")).not.toContainText("評分");
   await seed(page, { highest: 8 });
   await page.getByRole("button", { name: "Choose L1–L8" }).click();
-  await expect(page.locator(".status")).toHaveText("L1–L8 都解鎖了");
+  await expect(page.locator(".status")).toHaveText("All levels unlocked");
   await expect(page.locator(".levels [aria-disabled=true]")).toHaveCount(0);
 });
 for (const count of [35, 120])

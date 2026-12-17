@@ -196,11 +196,11 @@ test("autofill completion still produces one solved panel", async ({ page }) => 
 for (const action of ["tap", "button", "Enter"])
   test(`S2 unlock closes by ${action} and only first Enter dismisses`, async ({ page }) => {
     await solved(page, { count: 9 });
-    const overlay = page.getByRole("dialog", { name: /L4 已解鎖/ });
+    const overlay = page.getByRole("dialog", { name: /L4 unlocked/ });
     await expect(overlay).toBeVisible();
     await expect(page.locator(".sv-panel dd").last()).toHaveText("L4");
     if (action === "tap") await overlay.click({ position: { x: 10, y: 10 } });
-    else if (action === "button") await overlay.getByRole("button", { name: "繼續" }).click();
+    else if (action === "button") await overlay.getByRole("button", { name: "Continue" }).click();
     else await page.keyboard.press("Enter");
     await expect(overlay).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
@@ -215,7 +215,7 @@ test("unlock reduced motion shows end state with focus contained", async ({ page
   await expect(overlay.locator(".lock-wrap")).toBeHidden();
   expect(await overlay.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   await page.keyboard.press("Tab");
-  await expect(overlay.getByRole("button", { name: "繼續" })).toBeFocused();
+  await expect(overlay.getByRole("button", { name: "Continue" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(overlay).toHaveCount(0);
   await expect(page.locator("#sv-h")).toBeFocused();
@@ -253,8 +253,8 @@ test("holding Enter through unlock dismissal does not activate Done", async ({ p
 
 test("unlocking L8 shows its name and retains Done", async ({ page }) => {
   await solved(page, { level: 7, highest: 7, count: 9 });
-  const overlay = page.getByRole("dialog", { name: /L8 已解鎖/ });
-  await expect(overlay).toContainText("高階強制推理");
+  const overlay = page.getByRole("dialog", { name: /L8 unlocked/ });
+  await expect(overlay).toContainText("Dynamic forcing");
   await expect(overlay.locator(".note")).toHaveText("L8");
   await overlay.click({ position: { x: 10, y: 10 } });
   await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();

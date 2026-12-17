@@ -160,7 +160,7 @@
     font-family: var(--ui-font);
   }
   .left {
-    flex: none;
+    min-width: 0;
     display: grid;
     align-items: center;
   }
@@ -183,6 +183,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .dbtn {
+    min-width: 0;
     --focus-offset: -4px;
     display: flex;
     align-items: center;
@@ -207,6 +208,7 @@
     --ic: 17px;
   }
   .stk {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -218,6 +220,8 @@
     letter-spacing: -0.01em;
   }
   .t2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 13px;
     line-height: 14px;
     font-weight: 500;

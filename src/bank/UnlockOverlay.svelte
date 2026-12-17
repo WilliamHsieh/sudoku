@@ -65,8 +65,8 @@
       >
       <div class="note"><span>L{level}</span></div>
     </div>
-    <p id="unlock-label"><span class="sr-only">L{level} 已解鎖：</span>{levelName(level)}</p>
-    <button type="button" onclick={close}>繼續</button>
+    <p id="unlock-label"><span class="sr-only">L{level} unlocked: </span>{levelName(level)}</p>
+    <button type="button" onclick={close}>Continue</button>
   </div>
 </dialog>
 

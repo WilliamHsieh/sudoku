@@ -3,14 +3,14 @@
 export const GRADER_FAILURE_TENTHS = Object.freeze([200]);
 export const LEVEL_MIN = Object.freeze([10, 26, 32, 45, 56, 65, 70, 85]);
 export const PRACTICE_HINTS = Object.freeze([
-  "基礎定位",
-  "鎖定與數對",
-  "魚形與翼形",
-  "唯一性與四數組",
-  "高階模式與短鏈",
-  "單數字／雙值鏈",
-  "混合鏈與強制推理",
-  "高階強制推理",
+  "Singles",
+  "Locked & pairs",
+  "Fish & wings",
+  "Uniqueness",
+  "Short chains",
+  "X/XY-chains",
+  "Forcing chains",
+  "Dynamic forcing",
 ]);
 /** Product grade, independent of source bucket. @param {number} tenths @returns {import('./types.js').Level} */
 export function grade(tenths) {
