@@ -1757,6 +1757,17 @@
     text-decoration: none;
     white-space: nowrap;
   }
+  /* Leave room for wider system fonts at phone widths. Longer errors can still wrap. */
+  @media (max-width: 420px) {
+    .update-error {
+      gap: 6px;
+      padding-left: 8px;
+      letter-spacing: -0.025em;
+    }
+    .update-error a {
+      padding: 0 4px;
+    }
+  }
   .update-error a:hover {
     background: var(--neutral);
   }
