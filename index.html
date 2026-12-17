@@ -42,6 +42,73 @@
           : "default";
       }
     </script>
+    <!-- Startup prompts must work even if the app stylesheet fails. -->
+    <style>
+      body {
+        margin: 0;
+      }
+      .startup {
+        --startup-font: var(
+          --ui-font,
+          -apple-system,
+          BlinkMacSystemFont,
+          "SF Pro Text",
+          "Segoe UI",
+          Roboto,
+          sans-serif
+        );
+        box-sizing: border-box;
+        max-width: 22rem;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0 auto;
+        padding: 24px 24px calc(24px + 8vh);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-family: var(--startup-font);
+        color: var(--ink, light-dark(#1c1a16, #edf1f6));
+      }
+      .startup .alert-icon {
+        width: 32px;
+        height: 32px;
+        margin-bottom: 20px;
+        fill: none;
+        stroke: var(--danger, light-dark(#c02f2f, #e6a8b5));
+        stroke-width: 1.7;
+        stroke-linecap: round;
+      }
+      .startup h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        line-height: 1.2;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .startup .primary {
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 280px;
+        height: 48px;
+        margin-top: 24px;
+        padding: 0;
+        border: 0;
+        cursor: pointer;
+        border-radius: 12px;
+        background: var(--blue, light-dark(#2a56c6, #9bbce2));
+        color: var(--on-accent, light-dark(#fff, #19283a));
+        font: 600 16px/1 var(--startup-font);
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .startup .primary:hover {
+        background: var(--blue-d, light-dark(#2249ad, #b1cae8));
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
@@ -54,14 +121,17 @@
         setTimeout(() => {
           const app = document.getElementById("app");
           if (!app.hasChildNodes()) {
-            const retry = document.createElement("a");
+            app.innerHTML = `<div class="startup" role="alert">
+<svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+<h1>Couldn't load the update</h1>
+<a class="primary">Reload Sudoku</a>
+</div>`;
+            const retry = app.querySelector("a");
             retry.href = updateUrl.href;
-            retry.textContent = "Reload Sudoku";
             retry.addEventListener("click", (event) => {
               event.preventDefault();
               location.reload();
             });
-            app.append(retry);
           }
         }, 6000);
       }

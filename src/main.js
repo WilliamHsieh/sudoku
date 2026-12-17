@@ -1,4 +1,5 @@
 import "./app.css";
+import { preparing, downloadError } from "./download-prompt.js";
 import "./themes.css";
 // The release plugin packages this archive for older offline clients.
 import "./puzzles.js";
@@ -24,13 +25,11 @@ async function start() {
         __SUDOKU_BUILD__,
         import.meta.env.BASE_URL,
         () => {
-          target.innerHTML =
-            '<div class="preparing" role="status"><h1>Preparing puzzles</h1><p>Downloading puzzles for offline play…</p></div>';
+          target.innerHTML = preparing;
         }
       );
     } catch (error) {
-      target.innerHTML =
-        '<div class="preparing"><h1>Could not prepare puzzles</h1><p role="alert"></p><button type="button">Retry</button><p><a href="">Reload Sudoku</a></p></div>';
+      target.innerHTML = downloadError;
       target.querySelector('[role="alert"]').textContent = error.message;
       target.querySelector("button").onclick = () => void start();
       const reload = new URL(location.href);

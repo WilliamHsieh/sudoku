@@ -34,15 +34,35 @@ test("first visit blocks play until complete; a failed bank download has a worki
 }) => {
   const release = deployment.holdBank();
   await page.goto(deployment.url);
-  await expect(page.getByRole("heading", { name: "Preparing puzzles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Getting puzzles ready" })).toBeVisible();
+  const status = page.getByRole("status");
+  await expect(status).toContainText("Downloading puzzles for offline play.");
+  await expect(status).toContainText("Keep Sudoku open until this finishes.");
+  const tiles = status.locator("i");
+  await expect(tiles).toHaveCount(9);
+  await expect(tiles.first()).toHaveCSS("animation-duration", "2.2s");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(tiles.first()).toHaveCSS("animation-name", "none");
+  expect(
+    await tiles.evaluateAll(
+      (nodes) =>
+        nodes.filter(
+          (node) =>
+            getComputedStyle(node).backgroundColor === getComputedStyle(nodes[0]).backgroundColor
+        ).length
+    )
+  ).toBe(5);
   await expect(start(page)).toHaveCount(0);
   await expect
     .poll(() => deployment.requests.filter((url) => url.includes("/banks/")).length)
     .toBe(1);
   deployment.fault("bank-corrupt");
   release();
-  await expect(page.getByRole("heading", { name: "Could not prepare puzzles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Couldn’t download puzzles" })).toBeVisible();
   await expect(start(page)).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveText("Download verification failed");
+  await expect(page.getByRole("link", { name: "Reload Sudoku" })).toHaveCSS("height", "44px");
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCSS("height", "48px");
   deployment.fault("");
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(start(page)).toBeVisible();
@@ -60,7 +80,7 @@ test("first visit stays blocked while any offline shell entry is missing", async
   const release = deployment.holdAsset("apple-touch-icon.png");
   try {
     await page.goto(deployment.url);
-    await expect(page.getByRole("heading", { name: "Preparing puzzles" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Getting puzzles ready" })).toBeVisible();
     await expect
       .poll(() =>
         deployment.requests.some((url) => url.includes("apple-touch-icon.png?_sudoku_check="))
@@ -102,7 +122,7 @@ async function observePreparation(context) {
     new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
-          if (/Preparing puzzles|Downloading puzzles/.test(node.textContent || ""))
+          if (/Getting puzzles ready|Downloading puzzles/.test(node.textContent || ""))
             window.__preparingSeen.push(node.textContent);
         }
       }
@@ -352,7 +372,7 @@ test("a stale first HTML shell fails visibly and Reload fetches a fresh coherent
   deployment.publish();
   deployment.launchOld();
   await page.goto(`${deployment.url}?q=${DEMO_PUZZLE}&keep=yes#board`);
-  await expect(page.getByRole("heading", { name: "Could not prepare puzzles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Couldn’t download puzzles" })).toBeVisible();
   await expect(start(page)).toHaveCount(0);
   await page.getByRole("link", { name: "Reload Sudoku" }).click();
   await expect(start(page)).toBeVisible();
@@ -444,12 +464,12 @@ for (const damage of ["missing", "corrupt", "corrupt shell"]) {
     }, damage);
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Could not prepare puzzles" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Couldn’t download puzzles" })).toBeVisible();
     await expect(start(page)).toHaveCount(0);
     await context.setOffline(false);
     deployment.fault(damage === "corrupt shell" ? "shell-corrupt" : "bank-corrupt");
     await page.getByRole("button", { name: "Retry" }).click();
-    await expect(page.getByRole("heading", { name: "Could not prepare puzzles" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Couldn’t download puzzles" })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("sudoku-bank-custom-v1"))).toBe(saved);
     expect(
       await page.evaluate(async () => {
@@ -466,7 +486,7 @@ for (const damage of ["missing", "corrupt", "corrupt shell"]) {
         : deployment.holdBank();
     try {
       await page.getByRole("button", { name: "Retry" }).click();
-      await expect(page.getByRole("heading", { name: "Preparing puzzles" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Getting puzzles ready" })).toBeVisible();
       await expect(start(page)).toHaveCount(0);
     } finally {
       release();
@@ -527,7 +547,7 @@ test("explicit fresh recovery becomes the durable offline release", async ({
   // GitHub Pages need not retain the previous bank after a new deployment.
   deployment.publish("next");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Could not prepare puzzles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Couldn’t download puzzles" })).toBeVisible();
   await page.getByRole("link", { name: "Reload Sudoku" }).click();
   await expect(start(page)).toBeVisible();
   await expect(page.locator('meta[name="sudoku-build"]')).toHaveAttribute("content", "next");

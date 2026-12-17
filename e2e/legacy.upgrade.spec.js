@@ -56,7 +56,7 @@ test("deployed schema-1 app updates to the bank Home without migrating legacy sa
   expect(deployment.requests.some((url) => /\/assets\/.*\.css$/.test(url))).toBe(true);
   const release = deployment.holdBank();
   await notice.getByRole("button", { name: "Update", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Preparing puzzles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Getting puzzles ready" })).toBeVisible();
   const saved = await page.evaluate(() => localStorage.getItem("sudoku-progress"));
   expect(JSON.parse(saved)["2026-10-22"].easy.snapshot.answers[answer]).toBe("1");
   release();

@@ -1649,7 +1649,10 @@
 <!-- The polite live region stays mounted so screen readers announce the inserted notice. -->
 {#if updateError}
   <div class="update-error" role="alert">
-    {updateError} <a href={window.location.href}>Reload Sudoku</a>
+    <svg viewBox="0 0 24 24" aria-hidden="true"
+      ><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg
+    >
+    <span>{updateError}</span> <a href={window.location.href}>Reload Sudoku</a>
   </div>
 {/if}
 <div class="update-live sr-only" aria-live="polite" aria-atomic="true">
@@ -1697,17 +1700,65 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  :global(:root) {
+    --notice-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    --notice-shadow: 0 8px 24px rgb(28 26 22 / 0.1);
+  }
+  :global(:root:is([data-theme="dark"], [data-theme="dim"])) {
+    --notice-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  }
+  /* Clear the Next dock and its optional puzzle preview. */
+  @media (max-width: 599px) {
+    :global(:root:has(.dock)) {
+      --notice-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+    :global(:root:has(.dock.side)) {
+      --notice-bottom: calc(218px + env(safe-area-inset-bottom, 0px));
+    }
+  }
   .update-error {
     position: fixed;
-    bottom: 76px;
-    left: 16px;
-    right: 16px;
+    left: 50%;
+    translate: -50% 0;
     z-index: 1200;
-    padding: 12px;
-    background: var(--page);
-    color: var(--ink);
-    text-align: center;
+    bottom: calc(var(--notice-bottom) + 44px + 8px);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 4px 4px 12px;
     border: 1px solid var(--hair);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    font: 500 14px/1.3 var(--ui-font);
+    box-shadow: 0 8px 24px rgb(28 26 22 / 0.1);
+    text-wrap: balance;
+  }
+  .update-error svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--danger);
+    stroke-width: 1.9;
+    stroke-linecap: round;
+  }
+  .update-error a {
+    display: grid;
+    place-items: center;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    color: var(--blue);
+    font: 600 14px/1 var(--ui-font);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .update-error a:hover {
+    background: var(--neutral);
   }
   .update-live {
     position: fixed;
