@@ -60,6 +60,7 @@
 
 <div
   class="update-notice"
+  lang="en"
   class:active
   class:inline
   class:pill={!inline}

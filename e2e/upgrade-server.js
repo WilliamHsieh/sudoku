@@ -73,11 +73,7 @@ export async function upgradeServer(buildDirectory = buildRoot) {
     const navigation = relative === "index.html" && !url.searchParams.has("_sudoku_check");
     if (navigation && url.searchParams.has("_sudoku_update") && fault === "missing-asset")
       brokenNavigation = true;
-    if (
-      brokenNavigation &&
-      fault === "missing-asset" &&
-      (relative.endsWith(".js") || relative.endsWith(".css"))
-    ) {
+    if (brokenNavigation && fault === "missing-asset" && relative.endsWith(".js")) {
       res.writeHead(404).end("Missing asset");
       return;
     }

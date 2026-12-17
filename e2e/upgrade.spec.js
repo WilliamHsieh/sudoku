@@ -342,6 +342,9 @@ for (const view of ["Home", "Play", "Solved"]) {
     const error = page.locator(".update-error");
     await expect(error).toHaveRole("alert");
     await expect(error).toContainText("Could not update. Please retry.");
+    const message = await error.locator("span").boundingBox();
+    expect(message.height).toBeLessThan(20); // One line at 14px with 1.3 line height.
+    expect(message.x + message.width).toBeLessThan((await error.locator("a").boundingBox()).x);
     await expect(error.getByRole("link", { name: "Reload Sudoku" })).toHaveAttribute(
       "href",
       page.url()
@@ -357,7 +360,10 @@ test("failed update boot offers a title and reload action without the secondary 
   page,
   deployment,
 }) => {
-  deployment.fault("missing-asset");
+  // Fail the entry module and stylesheet only. WebKit can retain failed
+  // module preloads across reloads, even when the entry bundle changes.
+  const entry = /\/assets\/index-[^/]+\.(js|css)$/;
+  await page.route(entry, (route) => route.abort());
   await page.goto(`${deployment.url}?_sudoku_update=new`);
   await expect(page).toHaveURL(deployment.url);
   await expect(page.locator("#app")).toBeEmpty();
@@ -367,7 +373,7 @@ test("failed update boot offers a title and reload action without the secondary 
   await expect(page.locator("#app")).not.toContainText("The new version didn't start.");
   const reload = page.getByRole("link", { name: "Reload Sudoku" });
   await expect(reload).toHaveCSS("height", "48px");
-  deployment.fault("");
+  await page.unroute(entry);
   deployment.publish();
   await reload.click();
   await expect(page.getByRole("heading", { name: "Sudoku", exact: true })).toBeVisible();

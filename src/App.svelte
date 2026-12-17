@@ -1648,14 +1648,14 @@
 
 <!-- The polite live region stays mounted so screen readers announce the inserted notice. -->
 {#if updateError}
-  <div class="update-error" role="alert">
+  <div class="update-error" lang="en" role="alert">
     <svg viewBox="0 0 24 24" aria-hidden="true"
       ><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg
     >
     <span>{updateError}</span> <a href={window.location.href}>Reload Sudoku</a>
   </div>
 {/if}
-<div class="update-live sr-only" aria-live="polite" aria-atomic="true">
+<div class="update-live sr-only" lang="en" aria-live="polite" aria-atomic="true">
   {noticeActive ? (updating ? "Updating…" : UPDATE_COPY) : ""}
 </div>
 <!-- App updates outlive the game controls, including their inert/fade interval. -->
@@ -1724,7 +1724,7 @@
     z-index: 1200;
     bottom: calc(var(--notice-bottom) + 44px + 8px);
     width: max-content;
-    max-width: calc(100vw - 32px);
+    max-width: calc(100vw - 16px);
     display: flex;
     align-items: center;
     gap: 10px;
