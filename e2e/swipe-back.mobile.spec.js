@@ -189,7 +189,13 @@ test("left column taps, keypad lock, paint and edge Undo keep their input", asyn
   await expect(page.locator("#keypad")).toHaveAttribute("data-locked", "5");
   await drag(page, { x: 16, y, to: 280 });
   await expect(cell(page, 37)).toHaveAttribute("data-notes", "5");
-  await page.touchscreen.tap(16, (await t.center(page.locator("#undo"))).y);
+  const undo = page.locator("#undo");
+  await expect(undo).toBeEnabled();
+  await expect(page.locator(".paint-committed")).toHaveCount(0);
+  const undoY = (await t.center(undo)).y;
+  await t.start(16, undoY);
+  await page.waitForTimeout(60);
+  await t.end(16, undoY);
   await expect(cell(page, 37)).toHaveAttribute("data-notes", "");
   await drag(page, { x: 4, y });
   await heading(page, "Sudoku");
@@ -204,10 +210,21 @@ test("Unfinished retains native delete reveal and close, edge returns home", asy
   await button(page, /Unfinished/).tap();
   const row = page.locator(".uf-swipe").first();
   const { y } = await (await touchDriver(page)).center(row);
+  // Wait for native snap to finish before starting the next drag.
+  const snap = async (x, to) => {
+    await row.evaluate((el) => {
+      el.snapped = new Promise((resolve) =>
+        el.addEventListener("scrollend", () => resolve(), { once: true })
+      );
+    });
+    await drag(page, { x, y, to });
+    await row.evaluate((el) => el.snapped);
+  };
   for (const x of [90, 18]) {
-    await drag(page, { x: 310, y, to: 100 });
+    await snap(310, 100);
     await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
-    await drag(page, { x, y, to: 320 });
+    if (x === 90) await snap(x, 320);
+    else await drag(page, { x, y, to: 320 });
     if (x === 90) await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBe(0);
   }
   await heading(page, "Sudoku");
@@ -230,6 +247,7 @@ test("Give up and Show answer cancel to Options, Answer shown returns to Unfinis
   await button(options, "Show answer").tap();
   await button(confirm, "Show answer").tap();
   await expect(button(page, "Answer shown")).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
   await drag(page);
   await heading(page, "Unfinished");
 });
@@ -242,7 +260,9 @@ test("the update notice remains available on return", async ({ page }) => {
       ports[0].postMessage({ value: { version: "next", builtAt: message.current.builtAt + 1 } });
     };
   });
-  await openBoard(page);
+  await page.goto("./");
+  await page.getByText("Easy", { exact: true }).tap();
+  await expect(page.locator(".play")).toBeVisible();
   await expect(page.locator(".update-notice.active")).toBeVisible();
   await drag(page);
   await heading(page, "Sudoku");
