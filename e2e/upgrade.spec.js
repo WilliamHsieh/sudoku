@@ -357,8 +357,7 @@ test("failed update boot offers a title and reload action without the secondary 
   page,
   deployment,
 }) => {
-  const assets = /\.(js|css)$/;
-  await page.route(assets, (route) => route.abort());
+  deployment.fault("missing-asset");
   await page.goto(`${deployment.url}?_sudoku_update=new`);
   await expect(page).toHaveURL(deployment.url);
   await expect(page.locator("#app")).toBeEmpty();
@@ -368,7 +367,8 @@ test("failed update boot offers a title and reload action without the secondary 
   await expect(page.locator("#app")).not.toContainText("The new version didn't start.");
   const reload = page.getByRole("link", { name: "Reload Sudoku" });
   await expect(reload).toHaveCSS("height", "48px");
-  await page.unroute(assets);
+  deployment.fault("");
+  deployment.publish();
   await reload.click();
   await expect(page.getByRole("heading", { name: "Sudoku", exact: true })).toBeVisible();
 });
