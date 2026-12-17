@@ -1,4 +1,5 @@
 <script>
+  import { swipeBack } from "./lib/swipe-back.js";
   import { createStartAbsence } from "./play/start-absence.js";
   import { moveFocus } from "./lib/focus.js";
   import { installModality } from "./lib/modality.js";
@@ -24,7 +25,7 @@
   import UpdateNotice from "./UpdateNotice.svelte";
   import Cell from "./Cell.svelte";
   import PlayHeader from "./PlayHeader.svelte";
-  import BankPages from "./bank/BankPages.svelte";
+  import BankPages, { bankParent } from "./bank/BankPages.svelte";
   import { createBankUI, PLAYER_ID } from "./bank/ui-session.svelte.js";
   import { levelName } from "./bank/ui-copy.js";
   import CustomPuzzleEditor from "./custom/CustomPuzzleEditor.svelte";
@@ -234,7 +235,7 @@
 
   const bank = createBankUI();
   let route = $state("home");
-  let returnRoute = "home";
+  let returnRoute = $state("home");
   let chosenLevel = $state(/** @type {import('./bank/types.js').Level} */ (3));
   let busy = $state(false);
   let savedItem = $state.raw(
@@ -915,6 +916,21 @@
     if (active instanceof HTMLElement && active.closest(".tp, .dbtn, .notes-mode")) active.blur();
   }
 
+  let swiping = $state(false);
+  const backPage = $derived.by(() => {
+    if (!showPages) return returnRoute;
+    if (customOpen) return customPreview ? "editor" : route;
+    if (route === "daily" || route === "home") return null;
+    return bankParent(route);
+  });
+  async function goBack() {
+    // The drag already revealed the destination. Skip the usual page entrance.
+    viewMotion = false;
+    if (!showPages) await leavePlay();
+    else if (customOpen) await closeCustomPuzzle();
+    else if (backPage) await navigate(backPage);
+  }
+
   async function leavePlay() {
     await navigate(returnRoute);
   }
@@ -1259,7 +1275,30 @@
 <!-- Cover the PWA top blur without changing the safe-area padding. -->
 <div class="top-strip" aria-hidden="true"></div>
 
+{#snippet pages(page)}
+  <BankPages
+    {bank}
+    route={page}
+    level={chosenLevel}
+    onnavigate={navigate}
+    onlevel={openLevel}
+    onstart={startBank}
+    onresume={resumeBank}
+    ondiscard={discardUnfinished}
+    oncustom={openCustomPuzzle}
+    ondaily={startDaily}
+    onpuzzle={openPuzzle}
+  />
+{/snippet}
+
 <main
+  class="screen"
+  class:swiping
+  use:swipeBack={{
+    destination: () => backPage,
+    reveal: (active) => (swiping = active),
+    back: goBack,
+  }}
   inert={!!unlockedLevel}
   class:on-pages={showPages && !customOpen}
   class:bank-home={showPages && !customOpen}
@@ -1298,19 +1337,7 @@
         bind:raw={customRaw}
         bind:incoming={customIncoming}
       >
-        <BankPages
-          {bank}
-          {route}
-          level={chosenLevel}
-          onnavigate={navigate}
-          onlevel={openLevel}
-          onstart={startBank}
-          onresume={resumeBank}
-          ondiscard={discardUnfinished}
-          oncustom={openCustomPuzzle}
-          ondaily={startDaily}
-          onpuzzle={openPuzzle}
-        />
+        {@render pages(route)}
       </CustomPuzzleEditor>
     </div>
   {:else}
@@ -1623,6 +1650,23 @@
   {/if}
 </main>
 
+{#if swiping && backPage}
+  <div
+    inert
+    aria-hidden="true"
+    class="screen destination"
+    class:bank-home={backPage !== "editor"}
+    class:on-pages={backPage !== "editor"}
+  >
+    {#if backPage === "editor"}
+      <CustomDraftHeader preview={false} onback={closeCustomPuzzle} />
+      <div class="pages-view custom-editor-host"><CustomPuzzleEditor open raw={customRaw} /></div>
+    {:else}
+      <div class="pages-view">{@render pages(backPage)}</div>
+    {/if}
+  </div>
+{/if}
+
 {#if showPages && padUi.toast}<div class="toast" role="status">{padUi.toast}</div>{/if}
 
 <!-- Fixed surfaces live outside the animated play view, whose transform would
@@ -1682,11 +1726,33 @@
   />{/if}
 
 <style>
-  main.bank-home {
+  .destination,
+  main.swiping {
+    position: fixed;
+    inset: 0;
+  }
+  .destination {
+    z-index: 0;
+  }
+  main.swiping ~ .hint-surface {
+    translate: var(--swipe-x) 0;
+  }
+  main.swiping {
+    z-index: 1;
+    translate: var(--swipe-x) 0;
+    box-shadow: -4px 0 16px rgb(0 0 0 / 16%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    main.swiping:global(.settling),
+    main.swiping:global(.settling) ~ .hint-surface {
+      transition: translate 180ms ease-out;
+    }
+  }
+  .screen.bank-home {
     padding: 0;
     gap: 0;
   }
-  main.bank-home .pages-view {
+  .screen.bank-home .pages-view {
     overflow: auto;
   }
   .sr-only {
@@ -1726,7 +1792,7 @@
     z-index: 20;
   }
 
-  main {
+  .screen {
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -1964,7 +2030,7 @@
   }
 
   @media (max-width: 768px) {
-    main {
+    .screen {
       padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
         max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     }
@@ -1978,7 +2044,7 @@
   /* Phone controls follow the board; wide screens put them alongside it. */
   @media (max-width: 599px) {
     /* Keep the board's 8px side inset while the keypad scales independently. */
-    main {
+    .screen {
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -1986,7 +2052,7 @@
         max(16px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     }
 
-    main:has(> :global(.draft-header)) {
+    .screen:has(> :global(.draft-header)) {
       gap: 0;
     }
 
@@ -2065,7 +2131,7 @@
       visibility: hidden;
     }
 
-    main.on-pages {
+    .screen.on-pages {
       gap: 18px;
       /* The list scrolls to the screen edge. The safe area is padding inside .mobile. */
       padding-bottom: 0;
@@ -2159,7 +2225,7 @@
   }
 
   @media (min-width: 600px) {
-    main {
+    .screen {
       padding: 0;
     }
     main:not(.on-pages) > .play {
