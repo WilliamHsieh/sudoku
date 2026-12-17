@@ -197,6 +197,7 @@
 
 <style>
   .bank-pages {
+    touch-action: pan-y pinch-zoom;
     width: 100%;
     flex: 1;
     height: 100%;

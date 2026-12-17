@@ -1726,18 +1726,16 @@
   />{/if}
 
 <style>
-  .destination,
-  main.swiping {
+  .destination {
     position: fixed;
     inset: 0;
-  }
-  .destination {
     z-index: 0;
   }
   main.swiping ~ .hint-surface {
     translate: var(--swipe-x) 0;
   }
   main.swiping {
+    position: relative;
     z-index: 1;
     translate: var(--swipe-x) 0;
     box-shadow: -4px 0 16px rgb(0 0 0 / 16%);
@@ -1793,6 +1791,7 @@
   }
 
   .screen {
+    touch-action: pan-y pinch-zoom;
     width: 100%;
     display: flex;
     flex-direction: column;

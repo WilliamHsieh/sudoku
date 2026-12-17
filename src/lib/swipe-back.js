@@ -41,7 +41,10 @@ export function swipeBack(main, actions) {
     if (settling || event.touches.length !== 1) return;
     const start = event.touches[0];
     if (!atEdge(start.clientX, innerWidth)) return;
-    if (event.target instanceof Element && event.target.closest(".board, #keypad")) return;
+    // Chrome expands small touch targets into the adjacent margin. Check
+    // the physical contact, so the strip beside the board still works.
+    const hit = document.elementFromPoint(start.clientX, start.clientY);
+    if (hit?.closest(".board, #keypad")) return;
     const layer = topLayer();
     const destination = actions.destination();
     if (layer || destination) gesture = { start, layer, destination, dragging: false };

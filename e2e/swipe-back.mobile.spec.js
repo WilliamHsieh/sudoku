@@ -37,10 +37,14 @@ async function drag(page, { x = 5, y = 44, to = 260, cancel = false, hold = fals
   await release();
 }
 
-test("home ignores swipes, level preview returns to Choose then home", async ({ page }) => {
+test("home ignores swipes", async ({ page }) => {
   await seed(page);
   await drag(page);
   await heading(page, "Sudoku");
+});
+
+test("level preview returns to Choose then home", async ({ page }) => {
+  await seed(page);
   await openList(page);
   await page.locator(".t").first().tap();
   await expect(page.locator(".pv")).toBeVisible();
