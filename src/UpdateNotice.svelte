@@ -60,6 +60,7 @@
 
 <div
   class="update-notice"
+  lang="en"
   class:active
   class:inline
   class:pill={!inline}
@@ -78,39 +79,38 @@
   {:else}
     <!-- Lucide icons. ISC License. Copyright (c) Lucide Contributors. -->
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <path d="m7 10 5 5 5-5M12 15V3" />
+      <path
+        d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"
+      />
     </svg>
     <span class="msg">New version ready</span>
-    <span class="cap">
-      <button
-        type="button"
-        class="btn update"
-        ontouchstart={startTouch}
-        ontouchmove={moveTouch}
-        ontouchcancel={cancelTouch}
-        onpointercancel={cancelTouch}
-        onpointerdown={(event) => event.preventDefault()}
-        ontouchend={(event) => finishTouch(event, onupdate)}
-        onclick={onupdate}>Update</button
+
+    <button
+      type="button"
+      class="btn update"
+      ontouchstart={startTouch}
+      ontouchmove={moveTouch}
+      ontouchcancel={cancelTouch}
+      onpointercancel={cancelTouch}
+      onpointerdown={(event) => event.preventDefault()}
+      ontouchend={(event) => finishTouch(event, onupdate)}
+      onclick={onupdate}>Update</button
+    >
+    <button
+      type="button"
+      class="btn x"
+      aria-label="Dismiss"
+      ontouchstart={startTouch}
+      ontouchmove={moveTouch}
+      ontouchcancel={cancelTouch}
+      onpointercancel={cancelTouch}
+      onpointerdown={(event) => event.preventDefault()}
+      ontouchend={(event) => finishTouch(event, ondismiss)}
+      onclick={ondismiss}
+    >
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg
       >
-      <button
-        type="button"
-        class="btn x"
-        aria-label="Dismiss"
-        ontouchstart={startTouch}
-        ontouchmove={moveTouch}
-        ontouchcancel={cancelTouch}
-        onpointercancel={cancelTouch}
-        onpointerdown={(event) => event.preventDefault()}
-        ontouchend={(event) => finishTouch(event, ondismiss)}
-        onclick={ondismiss}
-      >
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"
-          ><path d="m18 6-12 12M6 6l12 12" /></svg
-        >
-      </button>
-    </span>
+    </button>
   {/if}
 </div>
 
@@ -140,31 +140,12 @@
   .ic {
     width: 14px;
     height: 14px;
-    flex: 0 0 14px;
+    flex: none;
     fill: none;
-    stroke: var(--ink2);
-    stroke-width: 1.8;
+    stroke: var(--blue);
+    stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-  /* Optical centring: the notice's ink runs from the download glyph's left stroke to the
-   capsule's right border. The glyph's viewBox leaves a little empty space on its left; a
-   -1px start margin balances the rendered (antialiased) ink, measured in Chromium + WebKit
-   at 4x (tools/axis.py). */
-  .update-notice > .ic:first-child {
-    margin-inline-start: -1px;
-  }
-
-  /* The action group: one joined capsule, Update | ×, no gap. Each half draws its own 1px --hair
-   border (Update: top/left/bottom; ×: all four, its left edge being the hairline divider), so
-   the halves are the capsule and their pressed fills reach the border. */
-  .cap {
-    display: inline-flex;
-    align-items: stretch;
-    flex: none;
-    margin-inline-start: 2px; /* 6 + 2 = 8px from the text */
-    border-radius: 999px;
-    background: var(--page);
   }
   .btn {
     --focus-offset: 1px;
@@ -188,155 +169,139 @@
   .btn::after {
     content: "";
     position: absolute;
-    left: -1px;
-    right: -1px;
-  } /* invisible hit area; insets are from the padding box, so -1px covers the border/divider */
-  .update::after {
-    right: 0;
-  } /* no right border: its hit area ends where ×'s begins */
+    inset: -7px 0;
+  }
   .update {
-    padding: 0 10px 0 11px;
-    color: var(--blue);
+    margin-left: 4px;
+    padding: 0 12px;
+    color: var(--on-accent);
+    background: var(--blue);
     font-weight: 600;
-    border: 1px solid var(--hair);
-    border-right: 0;
-    border-radius: 999px 0 0 999px;
   }
   .x {
-    border: 1px solid var(--hair);
-    border-radius: 0 999px 999px 0;
+    width: 30px;
+    color: var(--ink2);
+  }
+  .update::after {
+    right: -4px;
+  }
+  .x::after {
+    left: -4px;
+    right: -10px;
   }
   .x .ic {
-    width: 12px;
-    height: 12px;
-    flex-basis: 12px;
+    stroke: currentColor;
   }
+  .update:hover,
   .update:active {
-    color: var(--blue-d);
-    background: var(--sel);
+    background: var(--blue-d);
   }
+  .x:hover,
   .x:active {
     background: var(--neutral);
-  }
-  .updating {
-    color: var(--ink2);
   }
   .spin {
     animation: un-spin 800ms linear infinite;
   }
 
-  /* Play, narrow: lives in .hint-line's single grid cell; the row stays 14px.
-   Capsule is 20px tall; -3px block margins keep its layout height at 14, so nothing moves. */
-  .update-notice.inline {
+  /* Keep the hint row unchanged while extending tap targets to 44px below the keys. */
+  .inline {
     grid-area: 1/1;
     justify-self: center;
     font-size: 12px;
     line-height: normal;
     --notice-in-delay: 180ms;
-  } /* the hint fades out first (master: 180ms) */
-  .update-notice.inline .cap {
-    height: 20px;
-    margin-block: -3px;
   }
-  .update-notice.inline .btn {
-    height: 20px;
+  .inline .btn {
+    height: 22px;
+    margin-block: -4px;
+    border-radius: 999px;
   }
-  .update-notice.inline .x {
-    width: 28px;
+  .inline .update {
+    padding: 0 11px;
   }
-  /* 44px hit: button box (incl. its border) is 721-741 at 390. 9px up (exactly to the keys' bottom
-   edge 712, no overlap) + 20 + 15px down = 44. × is 28 wide; its hit area extends 16px past
-   its right border = 44 wide. */
-  .update-notice.inline .btn::after {
-    top: -10px;
-    bottom: -16px;
-  } /* padding box 722-740 -> 712-756 */
-  .update-notice.inline .x::after {
-    right: -17px;
+  .inline .x {
+    width: 22px;
   }
-
-  /* Journal + desktop: master's fixed bottom pill, now 44px tall, holding the same capsule. */
-  .update-notice.pill {
+  .inline .x .ic {
+    width: 13px;
+    height: 13px;
+  }
+  .inline .btn::after {
+    top: -8px;
+    bottom: -14px;
+  }
+  .inline .update::after {
+    right: -3px;
+  }
+  .inline .x::after {
+    left: -3px;
+    right: -19px;
+  }
+  .inline.updating,
+  .inline .spin {
+    color: var(--ink2);
+    stroke: currentColor;
+  }
+  .pill {
     position: fixed;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    bottom: var(--notice-bottom);
     left: 50%;
     translate: -50% 0;
     max-width: calc(100vw - 32px);
     height: 44px;
-    padding: 7px 7px 7px 12px;
+    gap: 8px;
+    padding: 0 7px 0 12px;
     border: 1px solid var(--hair);
-    border-radius: 10px;
-    background: var(--page);
-    font-size: 13px;
-    line-height: 1.3;
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: var(--notice-shadow);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
     z-index: 1100;
   }
-  .update-notice.pill .cap {
-    height: 28px;
+  .pill .ic {
+    width: 16px;
+    height: 16px;
   }
-  .update-notice.pill .btn {
-    height: 28px;
+  .pill .btn {
+    height: 30px;
+    border-radius: 8px;
   }
-  .update-notice.pill .x {
-    width: 32px;
+  .active {
+    opacity: 1;
+    visibility: visible;
+    animation: rise 220ms var(--ease-out) var(--notice-in-delay, 0ms) both;
+    transition: none;
   }
-  /* buttons are 26px inside the capsule border; 9 + 26 + 9 = the pill's full 44px incl. border */
-  .update-notice.pill .btn::after {
-    top: -9px;
-    bottom: -9px;
-  }
-  .update-notice.pill .x::after {
-    right: -13px;
-  }
-  .update-notice.pill.updating {
-    padding-right: 12px;
-  }
-  /* Phone only: sit above the fixed Next dock (12 + 48 + 12 padding/button, plus a 16px gap)
-     so the pill and its 9px hit-area extension do not cover Next. 600px+ keeps the
-     existing bottom pill, which sits beside the narrower desktop Next button. */
-  @media (max-width: 599px) {
-    :global(:root:has(.dock)) .update-notice.pill {
-      bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
     }
-    /* A puzzle's info bar adds its 118px preview and 12px gap to the dock. */
-    :global(:root:has(.dock.side)) .update-notice.pill {
-      bottom: calc(218px + env(safe-area-inset-bottom, 0px));
+    to {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
-
-  .reduced,
-  .reduced * {
-    animation: none !important;
-    transition: none !important;
+  .update-notice:not(.active) {
+    pointer-events: none;
   }
-
   @keyframes un-spin {
     to {
       rotate: 360deg;
     }
   }
+  .update-notice.reduced,
+  .reduced .spin {
+    animation: none;
+    transition: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     .update-notice,
     .spin {
       animation: none;
-    }
-  }
-
-  .update-notice.active {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 180ms var(--ease-out) var(--notice-in-delay, 0ms);
-  }
-  .update-notice:not(.active) {
-    pointer-events: none;
-  }
-  .update-notice.reduced,
-  .reduced .spin {
-    transition: none;
-    animation: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .update-notice {
       transition: none;
     }
   }

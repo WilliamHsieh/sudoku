@@ -1,6 +1,6 @@
 import { test as base, expect } from "@playwright/test";
 import { upgradeServer } from "./upgrade-server.js";
-import { cell, expectValue, DEMO_PUZZLE, resumeFromHome } from "./helpers.js";
+import { cell, expectValue, DEMO_PUZZLE, solve, resumeFromHome } from "./helpers.js";
 import { fixture, openList } from "./bank-fixture.js";
 
 const test = base.extend({
@@ -147,8 +147,8 @@ for (const view of ["Play", "Home"]) {
       expect(rect.height).toBe(44);
       expect(rect.x + rect.width / 2).toBeCloseTo(195, 0);
     } else {
-      await expect(n).toHaveCSS("transition-duration", "0.18s");
-      await expect(n).toHaveCSS("transition-delay", "0.18s");
+      await expect(n).toHaveCSS("animation-duration", "0.22s");
+      await expect(n).toHaveCSS("animation-delay", "0.18s");
     }
     const hits = await n.locator("button").evaluateAll((buttons) =>
       buttons.map((btn) => {
@@ -173,10 +173,12 @@ for (const view of ["Play", "Home"]) {
       expect(hits[0].top).toBeGreaterThanOrEqual(key.y + key.height - 0.1);
     }
     const update = n.getByRole("button", { name: "Update", exact: true });
+    await expect(update).toHaveCSS("background-color", "rgb(42, 86, 198)");
+    await expect(update).toHaveCSS("height", view === "Play" ? "22px" : "30px");
     const box = await update.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await expect(update).toHaveCSS("background-color", "rgb(211, 224, 248)");
+    await expect(update).toHaveCSS("background-color", "rgb(34, 73, 173)");
     await page.mouse.move(0, 0);
     await page.mouse.up();
     await page.keyboard.press("Tab");
@@ -301,4 +303,78 @@ test("on a wide list, the update notice stays beside Next at the bottom", async 
   // the two boxes share vertical space rather than stacking.
   expect(noticeBox.y + noticeBox.height).toBeGreaterThan(nextBox.y);
   expect(noticeBox.x).not.toEqual(nextBox.x);
+});
+
+for (const view of ["Home", "Play", "Solved"]) {
+  test(`${view}: update shows progress and an actionable activation error`, async ({
+    page,
+    deployment,
+  }) => {
+    if (view === "Home") {
+      await page.goto(deployment.url);
+      await expect(page.getByRole("heading", { name: "Sudoku", exact: true })).toBeVisible();
+    } else {
+      await open(page, deployment);
+      if (view === "Solved") {
+        const solution = solve(DEMO_PUZZLE);
+        for (let index = 1; index < 81; index++) {
+          if (DEMO_PUZZLE[index] !== "0") continue;
+          await cell(page, index).click();
+          await page.keyboard.press(solution[index]);
+        }
+        await expect(page.getByRole("heading", { name: /^Solved/ })).toBeVisible();
+      }
+    }
+    await publish(page, deployment);
+    const bar = notice(page);
+    await expect(bar).toHaveClass(view === "Play" ? /inline/ : /pill/);
+    await expect(bar.locator(".msg")).toHaveText("New version ready");
+    await page.evaluate(() => {
+      const send = ServiceWorker.prototype.postMessage;
+      ServiceWorker.prototype.postMessage = function (message, ports) {
+        if (message.type === "ACTIVATE") throw new Error("Could not update. Please retry.");
+        return send.call(this, message, ports);
+      };
+    });
+    await bar.getByRole("button", { name: "Update", exact: true }).tap();
+    await expect(bar).toHaveText("Updating…");
+    await expect(bar.locator(".spin")).toBeVisible();
+    const error = page.locator(".update-error");
+    await expect(error).toHaveRole("alert");
+    await expect(error).toContainText("Could not update. Please retry.");
+    const message = await error.locator("span").boundingBox();
+    expect(message.height).toBeLessThan(20); // One line at 14px with 1.3 line height.
+    expect(message.x + message.width).toBeLessThan((await error.locator("a").boundingBox()).x);
+    await expect(error.getByRole("link", { name: "Reload Sudoku" })).toHaveAttribute(
+      "href",
+      page.url()
+    );
+    if (view !== "Play") {
+      const alertBox = await error.boundingBox();
+      expect((await bar.boundingBox()).y - alertBox.y - alertBox.height).toBeCloseTo(8, 0);
+    }
+  });
+}
+
+test("failed update boot offers a title and reload action without the secondary line", async ({
+  page,
+  deployment,
+}) => {
+  // Fail the entry module and stylesheet only. WebKit can retain failed
+  // module preloads across reloads, even when the entry bundle changes.
+  const entry = /\/assets\/index-[^/]+\.(js|css)$/;
+  await page.route(entry, (route) => route.abort());
+  await page.goto(`${deployment.url}?_sudoku_update=new`);
+  await expect(page).toHaveURL(deployment.url);
+  await expect(page.locator("#app")).toBeEmpty();
+  await expect(
+    page.getByRole("heading", { name: "Couldn't load the update", exact: true })
+  ).toBeVisible();
+  await expect(page.locator("#app")).not.toContainText("The new version didn't start.");
+  const reload = page.getByRole("link", { name: "Reload Sudoku" });
+  await expect(reload).toHaveCSS("height", "48px");
+  await page.unroute(entry);
+  deployment.publish();
+  await reload.click();
+  await expect(page.getByRole("heading", { name: "Sudoku", exact: true })).toBeVisible();
 });

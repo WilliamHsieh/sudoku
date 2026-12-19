@@ -302,23 +302,65 @@ body.journal-sheet {
   overflow: hidden;
 }
 
-.preparing {
-  max-width: 28rem;
-  margin: 25vh auto;
-  padding: 24px;
-  text-align: center;
-  font-family: var(--ui-font);
-  color: var(--ink);
+.preparing p {
+  margin: 0;
+  max-width: 30ch;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink2);
 }
-.preparing h1 {
-  font-size: 24px;
+.preparing .foot {
+  margin-top: 20px;
+  font-size: 13px;
 }
-.preparing button,
 .preparing a {
-  font: inherit;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 280px;
+  margin-top: 4px;
+  height: 44px;
+  border-radius: 12px;
   color: var(--blue);
+  font: 600 15px/1 var(--ui-font);
+  text-decoration: none;
 }
-.preparing button {
-  padding: 12px 24px;
-  cursor: pointer;
+.preparing a:hover {
+  background: var(--neutral);
+}
+.mini-board {
+  display: grid;
+  grid-template-columns: repeat(3, 14px);
+  gap: 3px;
+  margin: 0 0 28px;
+}
+.mini-board i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--neutral);
+  animation: fill-cell 2.2s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * 140ms);
+}
+@keyframes fill-cell {
+  0% {
+    background: var(--neutral);
+  }
+  12%,
+  58% {
+    background: var(--blue);
+  }
+  80%,
+  100% {
+    background: var(--neutral);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-board i {
+    animation: none;
+  }
+  .mini-board i:nth-child(-n + 5) {
+    background: var(--blue);
+  }
 }

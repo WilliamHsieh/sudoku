@@ -49,12 +49,12 @@ try {
   let page = context.pages()[0];
   const url = `${deployment.url}?q=${DEMO_PUZZLE}&keep=evidence#board`;
   await page.goto(url);
-  await expect(page.getByRole("heading", { name: "Preparing puzzles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Getting puzzles ready" })).toBeVisible();
   await caption(page, "First visit: preparing the complete puzzle bank and offline shell");
   await page.waitForTimeout(3000);
   await shot(page, "01-first-loading");
   release();
-  await expect(page.getByRole("heading", { name: "Could not prepare puzzles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Couldn’t download puzzles" })).toBeVisible();
   await caption(page, "A corrupt download is rejected. Retry is visible; play stays blocked.");
   await shot(page, "02-download-failure");
   await page.waitForTimeout(4000);

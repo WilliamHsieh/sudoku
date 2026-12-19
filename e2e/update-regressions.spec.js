@@ -648,7 +648,7 @@ for (const width of [390, 1280]) {
         } else {
           await expect(page.locator(".normal-hint")).toHaveCSS("opacity", "0");
         }
-        await expect(n).toHaveCSS("transition-duration", motion === "normal" ? "0.18s" : "0s");
+        await expect(n).toHaveCSS("animation-duration", motion === "normal" ? "0.22s" : "0s");
         await expect(live(page)).toHaveText("New version ready. Update available.");
         await expect(live(page)).toHaveAttribute("aria-live", "polite");
         expect(await focus.evaluate((el) => el === document.activeElement)).toBe(true);
