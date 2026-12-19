@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { dayStreak, levelList, savedSolve, solveResult, unfinishedList } from "./player-api.js";
+import {
+  dayStreak,
+  unfinishedPuzzleNumber,
+  levelList,
+  savedSolve,
+  solveResult,
+  unfinishedList,
+} from "./player-api.js";
 import { attempt as makeAttempt, catalogWith, puzzle, start } from "./test-fixtures.js";
 import { openCatalog } from "./catalog.js";
 import { fixedLevelOrder, selectPuzzle } from "./select.js";
@@ -532,4 +539,22 @@ it("solve-result credit agrees with unlock across a complete frontier history", 
       after.maxOpenLevel > before.maxOpenLevel ? after.maxOpenLevel : null
     );
   }
+});
+
+describe("unfinishedPuzzleNumber", () => {
+  it("uses the selected attempt and fixed level order by ID or digits", async () => {
+    const { catalog } = await openCatalog(catalogWith([32, 32, 32]));
+    const [first, second] = fixedLevelOrder(catalog, 3);
+    const saved = attempt(2, { puzzle: second });
+    const slot = { attemptId: saved.attemptId, level: 3, mode: "manual" };
+    const lookup = (puzzle) =>
+      unfinishedPuzzleNumber(catalog, [attempt(1, { puzzle: first }), { ...saved, puzzle }], slot);
+    expect(lookup({ ...second, digits: "different" })).toBe(2);
+    expect(lookup({ ...second, id: "old" })).toBe(2);
+    expect(lookup({ id: "old", digits: "different" })).toBeUndefined();
+    expect(unfinishedPuzzleNumber(null, [saved], slot)).toBeUndefined();
+    expect(unfinishedPuzzleNumber(catalog, [], slot)).toBeUndefined();
+    expect(unfinishedPuzzleNumber(catalog, [saved], { ...slot, mode: "sequential" })).toBe(2);
+    expect(unfinishedPuzzleNumber(catalog, [saved], { ...slot, mode: "easy" })).toBeUndefined();
+  });
 });

@@ -11,7 +11,7 @@ async function resume(page, fixture = {}) {
   const target = await seed(page, { mode: "hard", time: 755, ...fixture });
   await page.getByRole("button", { name: /Unfinished/ }).tap();
   await page
-    .getByRole("button", { name: /Resume .* · Hard/ })
+    .getByRole("button", { name: /Resume Hard · / })
     .filter({ has: page.locator(".uf-time", { hasText: /^12:35$/ }) })
     .tap();
   await expect(page.locator(".board > .cell")).toHaveCount(81);
@@ -124,7 +124,7 @@ for (const entry of [
     await options(page).getByRole("button", { name: "Done" }).tap();
     await expect(options(page)).toBeHidden();
     await page.getByRole("button", { name: "Back", exact: true }).tap();
-    await expect(page.getByRole("button", { name: /Resume .* · Hard/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Resume Hard · / })).toBeVisible();
   });
 }
 
@@ -165,7 +165,7 @@ test("Show answer fills the board and returns without a solve", async ({ page })
   await expect(options(page)).toBeHidden();
   await page.getByRole("button", { name: "Done" }).tap();
   await expect(page.getByRole("heading", { name: "Unfinished" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Resume .* · Hard/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Resume Hard · / })).toHaveCount(0);
 });
 
 test("Give up removes the attempt and the toast clears", async ({ page }) => {
@@ -177,7 +177,7 @@ test("Give up removes the attempt and the toast clears", async ({ page }) => {
   await expect(toast).toBeVisible();
   await expect(toast).toHaveCSS("bottom", "12px");
   await expect(page.getByRole("heading", { name: "Unfinished" })).toBeVisible();
-  const remaining = page.getByRole("button", { name: /Resume .* · Hard/ });
+  const remaining = page.getByRole("button", { name: /Resume Hard · / });
   await expect(remaining).toHaveCount(1);
   await expect(remaining).toContainText("2:03");
   await expect(page.getByText("Answer shown", { exact: true })).toHaveCount(0);
@@ -200,6 +200,6 @@ test("the two actions are hidden during a bank replay", async ({ page }) => {
 test("the two actions are hidden during a Custom replay", async ({ page }) => {
   await seed(page, { custom: true, replay: true });
   await page.getByRole("button", { name: /Unfinished/ }).tap();
-  await page.getByRole("button", { name: /Resume .* · Custom #1/ }).tap();
+  await page.getByRole("button", { name: /Resume Custom · #1/ }).tap();
   await hiddenActions(page);
 });

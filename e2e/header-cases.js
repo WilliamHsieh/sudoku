@@ -47,7 +47,7 @@ export function headerCases(mobile) {
     }, data.storage);
     await page.goto("./");
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    await page.getByRole("button", { name: /Resume .* · Hard/ }).click();
+    await page.getByRole("button", { name: /Resume Hard · / }).click();
     await expect(page.locator(".board > .cell")).toHaveCount(81);
     await expect(startDay(page)).toHaveText(startDayText);
     await expect(page.locator(".t2")).toHaveText("Hard");

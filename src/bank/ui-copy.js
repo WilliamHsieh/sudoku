@@ -1,5 +1,5 @@
 import { PRACTICE_HINTS } from "./grade.js";
-import { formatDay } from "../game/daily.js";
+import { MONTHS3 } from "../journal/format.js";
 export const LEVELS = /** @type {import('./types.js').Level[]} */ ([1, 2, 3, 4, 5, 6, 7, 8]);
 export const levelName = (level) => PRACTICE_HINTS[level - 1];
 export const modeName = (mode, level) =>
@@ -20,17 +20,41 @@ export function lockedMessage(level, highest, count) {
 
 const HOME_MODES = ["easy", "medium", "hard"];
 const LEVEL_MODES = ["manual", "sequential"];
-/** Unfinished row text. A Home Easy/Medium/Hard game shows the local day it was
- * started on and its mode. A level picked from Choose L1–L8 is just its level.
- * Saved Daily/NYT labels and custom boards keep their label. Any other mode (a save this
- * version cannot classify) falls back to the start date and name.
- * @param {{mode: string, level?: number, label?: string, puzzleDate?: string | null, startedAt: number}} slot
+// Compare local calendar dates without daylight-saving offsets.
+const midnight = (date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+
+function startDay(start, now) {
+  const days = (midnight(now) - midnight(start)) / 86400000;
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  const year = start.getFullYear();
+  const date = `${MONTHS3[start.getMonth()]} ${start.getDate()}`;
+  return year === now.getFullYear() ? date : `${date}, ${year}`;
+}
+
+/** @param {{mode: string, level?: number, label?: string, puzzleDate?: string | null, startedAt: number, puzzleNumber?: number}} slot
  * @param {(at: number) => string} shortDate */
-export function unfinishedTitle(slot, shortDate) {
-  const { mode, startedAt } = slot;
+export function unfinishedTitleParts(slot, shortDate, now = new Date()) {
+  const { mode, startedAt, puzzleNumber } = slot;
+  const name = modeName(mode, slot.level);
   if (HOME_MODES.includes(mode) && Number.isFinite(startedAt))
-    return `${formatDay(new Date(startedAt))} · ${modeName(mode, slot.level)}`;
-  if (LEVEL_MODES.includes(mode)) return modeName(mode, slot.level);
-  const name = (mode === "custom" && slot.label) || modeName(mode, slot.level);
-  return slot.puzzleDate ? name : `${shortDate(startedAt)} · ${name}`;
+    return { primary: name, secondary: startDay(new Date(startedAt), now) };
+  if (LEVEL_MODES.includes(mode))
+    return {
+      primary: name,
+      secondary: Number.isInteger(puzzleNumber) && puzzleNumber > 0 ? `#${puzzleNumber}` : null,
+    };
+  if (mode === "custom") {
+    if (slot.puzzleDate) return { primary: slot.label || name, secondary: null };
+    const label = slot.label?.trim();
+    const numbered = /^Custom\s+#(\d+)$/.exec(label ?? "");
+    if (numbered) return { primary: "Custom", secondary: `#${numbered[1]}` };
+    return { primary: !label || label === "Custom puzzle" ? "Custom" : label, secondary: null };
+  }
+  return { primary: slot.puzzleDate ? name : `${shortDate(startedAt)} · ${name}`, secondary: null };
+}
+
+export function unfinishedTitle(slot, shortDate, now = new Date()) {
+  const { primary, secondary } = unfinishedTitleParts(slot, shortDate, now);
+  return secondary ? `${primary} · ${secondary}` : primary;
 }
