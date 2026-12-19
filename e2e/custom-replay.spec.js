@@ -82,7 +82,7 @@ test("pasting an unfinished custom board resumes that game", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Custom puzzles" })).toBeVisible();
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await page.getByRole("button", { name: /Unfinished/ }).click();
-  await expect(page.getByRole("button", { name: /Resume .* · Custom/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Resume Custom · #/ })).toHaveCount(1);
 });
 
 test("pasting a solved custom board opens its saved solve and replays it", async ({ page }) => {

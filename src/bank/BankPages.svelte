@@ -15,7 +15,7 @@
     modeName,
     lockedMessage,
     unlockRequirement,
-    unfinishedTitle,
+    unfinishedTitleParts,
   } from "./ui-copy.js";
   import { showToast } from "../keypad-actions.js";
   import PuzzleList from "./PuzzleList.svelte";
@@ -170,7 +170,8 @@
     <div class="page">
       <ul class="unfinished">
         {#each bank.slots as slot (slot.attemptId)}
-          {@const name = ("label" in slot && slot.label) || modeName(slot.mode, slot.level)}
+          {@const parts = unfinishedTitleParts(slot, date)}
+          {@const name = parts.secondary ? `${parts.primary} · ${parts.secondary}` : parts.primary}
           <li>
             <div class="uf-swipe">
               <button
@@ -181,7 +182,10 @@
                   else onresume(slot.attemptId);
                 }}
                 ><span class="uf-title"
-                  ><span class="sr-only">Resume&nbsp;</span>{unfinishedTitle(slot, date)}</span
+                  ><span class="sr-only">Resume&nbsp;</span
+                  >{parts.primary}{#if parts.secondary}<span class="sec"
+                      >{` · ${parts.secondary}`}</span
+                    >{/if}</span
                 ><span class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span><span
                   class="well"><Icon name="play" /></span
                 ></button
@@ -522,6 +526,10 @@
     font-size: 16px;
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+  .uf-title .sec {
+    color: var(--ink2);
+    font-weight: 400;
   }
   .uf-time {
     font-size: 15px;

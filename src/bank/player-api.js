@@ -233,3 +233,16 @@ export function dayStreak(attempts, { now, timeZone }) {
   for (let value = todayDone ? today : today - 1; days.has(value); value--) current++;
   return { current, longest, todayDone };
 }
+
+/** @param {import('./types.js').Catalog | null} catalog
+ * @param {Attempt[]} attempts
+ * @param {{attemptId: string, level: import('./types.js').Level, mode: string}} slot */
+export function unfinishedPuzzleNumber(catalog, attempts, slot) {
+  if (!catalog || (slot.mode !== "manual" && slot.mode !== "sequential")) return;
+  const puzzle = attempts.find((a) => a.attemptId === slot.attemptId)?.puzzle;
+  if (!puzzle) return;
+  const index = fixedLevelOrder(catalog, slot.level).findIndex(
+    (p) => p.id === puzzle.id || p.digits === puzzle.digits
+  );
+  return index < 0 ? undefined : index + 1;
+}

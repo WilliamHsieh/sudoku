@@ -9,7 +9,7 @@ import { selectPuzzle } from "./select.js";
 import { buildBankGameMeta } from "./game-meta.js";
 import { readRecommendations, recentPicks, saveRecommendation } from "./recommendations.js";
 import { withBankLock } from "./write-lock.js";
-import { levelList } from "./player-api.js";
+import { levelList, unfinishedPuzzleNumber } from "./player-api.js";
 
 /** One local profile; no identity or legacy migration is needed. */
 export const PLAYER_ID = "local";
@@ -19,6 +19,12 @@ export function createBankUI() {
   let unlock = $state.raw(projectPlayerUnlock([]));
   let slots = $state.raw(
     /** @type {Awaited<ReturnType<ReturnType<typeof createRecorder>['listSlots']>>['items']} */ ([])
+  );
+  const numberedSlots = $derived(
+    slots.map((slot) => ({
+      ...slot,
+      puzzleNumber: unfinishedPuzzleNumber(catalog, attempts, slot),
+    }))
   );
   let error = $state("");
   let loaded = false;
@@ -57,7 +63,7 @@ export function createBankUI() {
     },
     get slots() {
       return [
-        ...slots,
+        ...numberedSlots,
         ...customSlots
           .filter((s) => !s.completed && !s.unplayed)
           .map((s) => {
