@@ -29,7 +29,7 @@ export function headerCases(mobile) {
     await expect(page.locator(".t2")).toHaveText("Medium");
     await expect(page.locator(".t2 svg.dg")).toBeVisible();
     await expect(page.locator(".header")).not.toContainText("L3");
-    await expect(page.locator(".header")).not.toContainText("魚形與翼形");
+    await expect(page.locator(".header")).not.toContainText("Fish & wings");
     await expect(page.locator("#header-time")).toHaveText("123:45");
     const box = await page.locator("#time-control").boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(44);
@@ -59,14 +59,14 @@ export function headerCases(mobile) {
     await expect(startDay(page)).toHaveText(startDayText);
     await expect(page.locator(".t2")).toHaveText("Hard");
     await expect(page.locator(".header")).not.toContainText("L1");
-    await expect(page.locator(".header")).not.toContainText("基礎定位");
+    await expect(page.locator(".header")).not.toContainText("Singles");
     await expect(page.locator(".sv-panel")).toContainText("puzzle level");
     await expect(page.locator(".sv-panel")).toContainText("L1");
   });
   test("L1–L8 header keeps the level title and technique name", async ({ page }) => {
     await resumeTarget(page, { level: 3 });
     await expect(page.locator(".t1")).toHaveText("L3");
-    await expect(page.locator(".t2")).toHaveText("魚形與翼形");
+    await expect(page.locator(".t2")).toHaveText("Fish & wings");
   });
   test("custom header and pause keep existing controls", async ({ page }) => {
     await openBoard(page);

@@ -78,7 +78,7 @@
       </dl>{/if}
     {#if model.feeling}<div class="sv-feel" role="group" aria-labelledby="sv-feel-l">
         <p id="sv-feel-l" class="sv-feel-l">
-          這題感覺如何？ <span class="sv-feel-skip">可略過</span>
+          How did it feel? <span class="sv-feel-skip">Optional</span>
         </p>
         <div class="sv-feel-row">
           {#each feelings as [value, label] (value)}<button

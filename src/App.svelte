@@ -411,9 +411,6 @@
   const customParams = new URLSearchParams(window.location.search);
   const incomingPuzzle = customParams.has("q");
   let customOpen = $state(incomingPuzzle);
-  $effect(() => {
-    document.documentElement.lang = showPages && !customOpen ? "zh-Hant" : "en";
-  });
   let customReady = $state(false);
   let customPreview = $state(false);
   let customRaw = $state("0".repeat(81));
@@ -1271,7 +1268,7 @@
   {:else if !showPages}
     <PlayHeader
       title={game.journalView && savedItem
-        ? `L${chosenLevel} · 第 ${savedItem.index} 題`
+        ? `L${chosenLevel} · #${savedItem.index}`
         : (customItem?.name ?? "")}
       subtitle={game.journalView && savedItem ? levelName(chosenLevel) : ""}
       inert={replayConfirm}

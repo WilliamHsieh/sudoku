@@ -1,5 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { unfinishedTitle } from "./ui-copy.js";
+import { lockedMessage, unfinishedTitle } from "./ui-copy.js";
+
+describe("lockedMessage", () => {
+  it.each([
+    [4, 9, "Solve 1 more L3 puzzle to unlock L4"],
+    [4, 6, "Solve 4 more L3 puzzles to unlock L4"],
+    [5, 0, "Unlock L4 first to play L5"],
+    [6, 0, "Unlock L4 and L5 first to play L6"],
+    [7, 0, "Unlock L4–L6 first to play L7"],
+  ])("explains how to unlock L%i after %i solves", (level, count, message) => {
+    expect(lockedMessage(level, 3, count)).toBe(message);
+  });
+});
 
 const short = (at) => `short(${at})`;
 // A local-time start, so the expected day does not depend on the machine's zone.

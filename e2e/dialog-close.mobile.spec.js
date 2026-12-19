@@ -239,7 +239,7 @@ test.describe("Level unlocked overlay", () => {
       await unlock(page);
       const overlay = page.locator("dialog.unlock-overlay");
       if (how === "close button")
-        await overlay.getByRole("button", { name: "繼續", exact: true }).tap();
+        await overlay.getByRole("button", { name: "Continue", exact: true }).tap();
       else await page.touchscreen.tap(10, 10);
       await expect(overlay).toHaveCount(0);
       await expectClean(page, "after closing the unlock overlay");

@@ -8,10 +8,14 @@ export const modeName = (mode, level) =>
     : ["manual", "sequential"].includes(mode)
       ? `L${level}`
       : mode[0].toUpperCase() + mode.slice(1);
+export function unlockRequirement(highest, count) {
+  return `L${highest} ${count === 9 ? "puzzle" : "puzzles"} to unlock L${highest + 1}`;
+}
 export function lockedMessage(level, highest, count) {
-  if (level === highest + 1) return `再解 ${10 - count} 題 L${highest}，解鎖 L${level}`;
+  if (level === highest + 1) return `Solve ${10 - count} more ${unlockRequirement(highest, count)}`;
   const before = Array.from({ length: level - highest - 1 }, (_, i) => `L${highest + i + 1}`);
-  return `先解鎖 ${before.join(" 和 ")}，才能玩 L${level}`;
+  const required = before.length > 2 ? `${before[0]}–${before.at(-1)}` : before.join(" and ");
+  return `Unlock ${required} first to play L${level}`;
 }
 
 const HOME_MODES = ["easy", "medium", "hard"];

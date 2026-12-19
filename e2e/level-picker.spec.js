@@ -11,6 +11,6 @@ test("locked L4 stays neutral after returning from L3", async ({ page }) => {
   const locked = page.getByRole("button", { name: /^L4 / });
   await expect(locked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await locked.tap({ force: true });
-  await expect(page.locator(".toast")).toContainText("解鎖 L4");
+  await expect(page.locator(".toast")).toContainText("unlock L4");
   await expect(locked).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });

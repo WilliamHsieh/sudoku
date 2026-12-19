@@ -2,7 +2,14 @@
   import { formatDay } from "../game/daily.js";
   import Icon from "../journal/Icon.svelte";
   import { formatTime } from "../store.js";
-  import { LEVELS, levelName, modeName, lockedMessage, unfinishedTitle } from "./ui-copy.js";
+  import {
+    LEVELS,
+    levelName,
+    modeName,
+    lockedMessage,
+    unlockRequirement,
+    unfinishedTitle,
+  } from "./ui-copy.js";
   import { showToast } from "../keypad-actions.js";
   import PuzzleList from "./PuzzleList.svelte";
   import { selectDailyPuzzle } from "./select.js";
@@ -37,7 +44,7 @@
   }
 </script>
 
-<div lang={custom || route === "list" ? "en" : "zh-Hant"} class="bank-pages">
+<div lang="en" class="bank-pages">
   <header class="bar">
     {#if route !== "home"}<button
         class="back"
@@ -63,7 +70,7 @@
   {#if route === "home"}
     <div class="page home">
       <div class="home-main sheet">
-        {#each [["easy", "Easy", "一定解得出來"], ["medium", "Medium", "花一點力氣解出來"], ["hard", "Hard", "有時候會解不出來"]] as [mode, name, gloss] (mode)}
+        {#each [["easy", "Easy", "You'll get it"], ["medium", "Medium", "Takes some effort"], ["hard", "Hard", "May stump you"]] as [mode, name, gloss] (mode)}
           <button
             class="pick"
             disabled={!bank.catalog || !!bank.error}
@@ -129,8 +136,8 @@
   {:else if route === "levels"}
     <div class="page">
       <p class="status">
-        {#if highest === 8}L1–L8 都解鎖了{:else}{count ? "再解" : "解"} <b>{10 - count}</b> 題 L{highest}，解鎖
-          L{highest + 1}{/if}
+        {#if highest === 8}All levels unlocked{:else}Solve <b>{10 - count}</b>{count ? " more" : ""}
+          {unlockRequirement(highest, count)}{/if}
       </p>
       <ol class="levels">
         {#each LEVELS as n (n)}<li

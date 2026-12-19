@@ -139,6 +139,7 @@
 
 <aside
   id="hint-panel"
+  lang="zh-Hant"
   class="hint-panel"
   class:docked
   class:paused
