@@ -546,7 +546,7 @@ describe("unfinishedPuzzleNumber", () => {
     const { catalog } = await openCatalog(catalogWith([32, 32, 32]));
     const [first, second] = fixedLevelOrder(catalog, 3);
     const saved = attempt(2, { puzzle: second });
-    const slot = { attemptId: saved.attemptId, level: 3, mode: "manual" };
+    const slot = { attemptId: saved.attemptId, level: second.level, mode: "manual" };
     const lookup = (puzzle) =>
       unfinishedPuzzleNumber(catalog, [attempt(1, { puzzle: first }), { ...saved, puzzle }], slot);
     expect(lookup({ ...second, digits: "different" })).toBe(2);
