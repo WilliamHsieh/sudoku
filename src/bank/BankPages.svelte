@@ -183,8 +183,8 @@
                 }}
                 ><span class="uf-title"
                   ><span class="sr-only">Resume&nbsp;</span
-                  >{parts.primary}{#if parts.secondary}<span class="sec">
-                      · {parts.secondary}</span
+                  >{parts.primary}{#if parts.secondary}<span class="sec"
+                      >{` · ${parts.secondary}`}</span
                     >{/if}</span
                 ><span class="uf-time">{formatTime(Math.floor(slot.effectiveMs / 1000))}</span><span
                   class="well"><Icon name="play" /></span
