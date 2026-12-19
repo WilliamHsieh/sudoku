@@ -192,8 +192,8 @@ test.describe("dates in Unfinished", () => {
       await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
       await page.getByRole("button", { name: /Unfinished/ }).click();
       const saved = page.locator(".uf-title", { hasText: label });
-      // Saved Daily/NYT labels are shown as they are, in full, beside a plain level row.
-      await expect.poll(() => visibleTitles(page)).toEqual(["L3", `${label}`]);
+      // Saved Daily/NYT labels are shown as they are, in full, beside a numbered level row.
+      await expect.poll(() => visibleTitles(page)).toEqual(["L3 · #1", label]);
       await saved.click();
       await expect(page.locator(".header .t1")).toHaveText(label);
       await page.locator(".header").getByRole("button", { name: "Back", exact: true }).click();
