@@ -1,4 +1,5 @@
 <script>
+  import { atEdge } from "./lib/swipe-back.js";
   import { moveFocus } from "./lib/focus.js";
   import { onMount, tick } from "svelte";
   import { game } from "./game/game.svelte.js";
@@ -154,6 +155,13 @@
   onMount(() => {
     /** @param {PointerEvent} event */
     const outside = (event) => {
+      // Keep the menu open until an edge contact resolves to a tap or swipe.
+      if (
+        event.type === "pointerdown" &&
+        event.pointerType === "touch" &&
+        atEdge(event.clientX, innerWidth)
+      )
+        return;
       if (!open || !(event.target instanceof Element)) return;
       if (panel?.contains(event.target) || button?.contains(event.target)) return;
       const control = event.target.closest(
@@ -175,6 +183,7 @@
     document.fonts.addEventListener("loadingdone", fitLabel);
     document.fonts.ready.then(fitLabel);
     window.addEventListener("pointerdown", outside, true);
+    window.addEventListener("click", outside, true);
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
     return () => {
@@ -183,6 +192,7 @@
       document.fonts.removeEventListener("loadingdone", fitLabel);
       animation?.cancel();
       window.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("click", outside, true);
       window.removeEventListener("resize", position);
       window.removeEventListener("scroll", position, true);
     };

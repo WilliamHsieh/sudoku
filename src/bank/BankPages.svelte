@@ -1,3 +1,10 @@
+<script module>
+  /** @param {string} route */
+  export function bankParent(route) {
+    return route === "list" ? "levels" : "home";
+  }
+</script>
+
 <script>
   import { formatDay } from "../game/daily.js";
   import Icon from "../journal/Icon.svelte";
@@ -49,8 +56,7 @@
     {#if route !== "home"}<button
         class="back"
         aria-label="Back"
-        onclick={() => onnavigate(route === "list" ? "levels" : "home")}
-        ><Icon name="chevron-left" /></button
+        onclick={() => onnavigate(bankParent(route))}><Icon name="chevron-left" /></button
       >{/if}
     <h1>
       {route === "home"
@@ -198,6 +204,7 @@
 
 <style>
   .bank-pages {
+    touch-action: pan-y pinch-zoom;
     width: 100%;
     flex: 1;
     height: 100%;
