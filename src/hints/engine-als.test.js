@@ -87,7 +87,7 @@ describe("clean-room bounded ALS patterns", () => {
       expect(hint.reason).toBe(
         [...teaching.observe, ...teaching.reasoning, ...teaching.conclusion].join("\n\n")
       );
-      expect(hint.reason).not.toMatch(/近鎖定|鎖定|受限|RCC|主幹|花瓣|位置類別|null|undefined/);
+      expect(hint.reason).not.toMatch(/近鎖定|受限|RCC|主幹|花瓣|位置類別|null|undefined/);
       for (const cell of hint.premiseCells)
         expect(teaching.observe.join(" ")).toContain(
           `r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}`
@@ -228,8 +228,8 @@ describe("clean-room bounded ALS patterns", () => {
   it("explains both ALS-XZ cases and names the actual row/column conflicts at the target", () => {
     const fixture = fixtures[0];
     const { teaching } = detectALS(values(), fixture.setup(), fixture.id, visible(fixture.effects));
-    expect(teaching.observe[2]).toContain("r1c1、r4c1");
-    expect(teaching.observe[2]).toContain("第 1 直行");
+    expect(teaching.observe[3]).toContain("r1c1、r4c1");
+    expect(teaching.observe[3]).toContain("第 1 直行");
     expect(teaching.reasoning[0]).toContain("如果第一組 r1c1、r1c4 使用 1");
     expect(teaching.reasoning[0]).toContain("只剩 3、4，剛好 2 種數");
     expect(teaching.reasoning[1]).toContain("完全沒有使用 1");

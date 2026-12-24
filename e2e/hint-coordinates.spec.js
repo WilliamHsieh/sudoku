@@ -70,7 +70,7 @@ for (const width of [402, 1280]) {
       await page.setViewportSize({ width, height: 874 });
       await openBoard(page, `./?q=${puzzle}`);
       const hint = findHint(newGame(puzzle, { notesMode: "auto" }));
-      expect(hint.stages[2].description).toEqual([hint.effect]);
+      const rationale = action === "placement" ? [] : ["刪除第 9 橫列其他格的候選數 2、5。"];
       const before = await boardData(page);
       await page.locator("#hint-trigger").click();
       const panel = page.locator("#hint-panel");
@@ -78,7 +78,7 @@ for (const width of [402, 1280]) {
       await clickHintBody(page, "right");
       await clickHintBody(page, "right");
       await expectHintStage(panel, 3);
-      await expect(panel.locator(".hint-body > p")).toHaveCount(0);
+      await expect(panel.locator(".hint-body > p")).toHaveText(rationale);
       await expect(panel.locator(".hint-effect")).toHaveCount(1);
       await expect(panel.locator(".hint-effect")).toHaveText(hint.effect);
       await expect(panel.locator(".hint-coordinate, .hint-coordinates")).toHaveCount(0);

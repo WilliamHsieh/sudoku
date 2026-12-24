@@ -66,7 +66,8 @@ export function hintFixture(name = "xwing") {
   }
   /** @type {import('./hint.js').Hint} */
   const hint = {
-    techniqueId: name,
+    techniqueId: copy.techniqueId,
+    reference: copy.reference,
     name: copy.name,
     stages:
       /** @type {[import('./hint.js').HintStage, import('./hint.js').HintStage, import('./hint.js').HintStage]} */ (

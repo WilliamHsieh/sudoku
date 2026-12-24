@@ -95,7 +95,7 @@ test("tap halves page near the middle and preserve apply, undo, and close", asyn
   await expectHintStage(panel, 2);
   await expectSegments(panel, [paleBlue, blue, grey]);
   await expectHiddenStepButtons(panel);
-  await expect(panel.locator(".hint-footer")).toHaveCount(0);
+  await expect(panel.locator(".hint-source-footer a")).toBeInViewport();
   await tapHintBody(page, 0.48);
   await expectHintStage(panel, 1);
   await expectSegments(panel, [blue, paleBlue, grey]);
@@ -243,4 +243,33 @@ test("dragging and scrolling in the right half keep a long proof on the same ste
   await tapHintBody(page, 0.52);
   await expectHintStage(panel, 3);
   await expect(body).toHaveJSProperty("scrollTop", 0);
+});
+
+test("the guide opens separately only during reasoning and never pages the story", async ({
+  page,
+  context,
+}) => {
+  const url = "https://sudoku.coach/en/learn/naked-pair";
+  await context.route(url, (route) => route.fulfill({ contentType: "text/html", body: "Guide" }));
+  await openBoard(
+    page,
+    "./?q=519876342642000897378924165164537928295481673783692451937040006806009704401760009"
+  );
+  const panel = await openHint(page);
+  const guide = panel.getByRole("link");
+  await expect(guide).toHaveCount(0);
+  await tapHintBody(page, "right");
+  await expectHintStage(panel, 2);
+  await expect(guide).toHaveText("查看教學：Naked Pair · Sudoku.Coach");
+  await expect(guide).toHaveAttribute("href", url);
+  await expect(guide).toHaveAttribute("target", "_blank");
+  await expect(guide).toHaveAttribute("rel", "noopener noreferrer");
+  const [tab] = await Promise.all([context.waitForEvent("page"), guide.tap()]);
+  await expect(tab).toHaveURL(url);
+  await tab.close();
+  await expectHintStage(panel, 2);
+  await tapHintBody(page, "right");
+  await expectHintStage(panel, 3);
+  await expect(guide).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "套用這一步" })).toBeVisible();
 });

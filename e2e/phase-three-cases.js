@@ -19,7 +19,7 @@ export const phaseThreeCases = [
     id: "grouped-x-cycles",
     width: 1280,
   },
-  { fixture: "AIC", technique: "交替推理鏈（AIC）", id: "aic", width: 1280 },
+  { fixture: "AIC", technique: "AIC（交替推理鏈）", id: "aic", width: 1280 },
   { fixture: "DEATH_BLOSSOM", technique: "Death Blossom", id: "death-blossom", width: 390 },
   {
     fixture: "ALIGNED_PAIR_EXCLUSION",

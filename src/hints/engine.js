@@ -1,7 +1,7 @@
 import { detectPattern, PATTERN_TECHNIQUES } from "./engine-patterns.js";
 import { detectChain } from "./engine-chains.js";
 import { ADVANCED_TECHNIQUES, detectAdvanced } from "./engine-advanced.js";
-import { firstObservation } from "./engine-observations.js";
+import { TECHNIQUE_REFERENCES } from "./references.js";
 import {
   legalMasks,
   validateMasks,
@@ -70,23 +70,23 @@ export function engineCandidates(state) {
 }
 /** @param {number} cell */
 const coordinate = (cell) => `r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}`;
-const names = {
-  "full-house": "最後空格（Full House）",
-  "naked-single": "顯性單數",
-  "hidden-single": "隱性單數",
-  "naked-pair": "顯性數對",
-  "hidden-pair": "隱性數對",
-  pointing: "宮內指向",
-  "box-line": "宮列交互",
-  "naked-triple": "顯性三數組",
-  "hidden-triple": "隱性三數組",
+export const techniqueNames = {
+  "full-house": "Full House（最後空格）",
+  "naked-single": "Naked Single（顯性單數）",
+  "hidden-single": "Hidden Single（隱性單數）",
+  "naked-pair": "Naked Pair（顯性數對）",
+  "hidden-pair": "Hidden Pair（隱性數對）",
+  pointing: "Pointing（宮內指向）",
+  "box-line": "Claiming（宮列交互）",
+  "naked-triple": "Naked Triple（顯性三數組）",
+  "hidden-triple": "Hidden Triple（隱性三數組）",
   "x-wing": "X-Wing",
   "chute-remote-pair": "Chute Remote Pair",
-  "xy-wing": "XY-Wing",
+  "xy-wing": "XY-Wing（Y-Wing）",
   "w-wing": "W-Wing",
-  "simple-colouring": "簡單著色",
-  "naked-quad": "顯性四數組",
-  "hidden-quad": "隱性四數組",
+  "simple-colouring": "Simple Colouring（簡單著色）",
+  "naked-quad": "Naked Quad（顯性四數組）",
+  "hidden-quad": "Hidden Quad（隱性四數組）",
   swordfish: "Swordfish",
   "xyz-wing": "XYZ-Wing",
   jellyfish: "Jellyfish",
@@ -99,7 +99,7 @@ const names = {
   "wxyz-wing": "WXYZ-Wing",
   "aligned-pair-exclusion": "Aligned Pair Exclusion",
   "grouped-x-cycles": "Grouped X-Cycles",
-  aic: "交替推理鏈（AIC）",
+  aic: "AIC（交替推理鏈）",
   "als-xz": "ALS-XZ",
   "als-xy-wing": "ALS-XY-Wing",
   "death-blossom": "Death Blossom",
@@ -120,28 +120,27 @@ export function findHint(state) {
     ...step.placements.map((p) => `${coordinate(p.cell)} 填入 ${p.digit}`),
     ...step.eliminations.map((p) => `${coordinate(p.cell)} 刪除 ${p.digit}`),
   ].join("；");
-  const name = names[/** @type {keyof typeof names} */ (step.techniqueId)] || step.techniqueId;
+  const id = /** @type {keyof typeof techniqueNames} */ (step.techniqueId);
   const teaching = step.teaching;
-  const observation = teaching
-    ? { title: teaching.observeTitle, description: teaching.observe }
-    : firstObservation(step, values, masks);
+  if (!teaching) throw new Error("Missing hint explanation");
   return {
-    techniqueId: step.techniqueId,
-    name,
+    techniqueId: id,
+    name: techniqueNames[id],
+    reference: TECHNIQUE_REFERENCES[id],
     stages: [
       {
-        title: observation.title,
-        description: observation.description,
+        title: teaching.observeTitle,
+        description: teaching.observe,
         coordinates: premiseCells,
       },
       {
-        title: teaching?.reasonTitle ?? name,
-        description: teaching?.reasoning ?? step.reason.split("\n"),
+        title: teaching.reasonTitle,
+        description: teaching.reasoning,
         coordinates: premiseCells,
       },
       {
         title: "這一步可以確定的結果",
-        description: teaching?.conclusion ?? [effect],
+        description: teaching.conclusion,
         coordinates: targets,
       },
     ],

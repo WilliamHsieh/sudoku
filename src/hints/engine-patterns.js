@@ -1,8 +1,9 @@
+import { lesson, unitName, subsetLesson, lockedLesson } from "./engine-observations.js";
 // Clean-room direct Sudoku patterns. Deductions are relative to the supplied candidate model.
 import { ALL_DIGITS, bit, maskDigits, popcount, rowOf, colOf, boxOf } from "../game/board.js";
 
 /** @typedef {{cell:number,digit:number}} Candidate */
-/** @typedef {{techniqueId:string,premiseCells:number[],placements:Candidate[],eliminations:Candidate[],reason:string}} Pattern */
+/** @typedef {{techniqueId:string,premiseCells:number[],placements:Candidate[],eliminations:Candidate[],reason:string,teaching:import("./proof-verifier.js").Teaching}} Pattern */
 
 export const PATTERN_TECHNIQUES = Object.freeze([
   "full-house",
@@ -51,13 +52,14 @@ function combinations(items, n) {
 }
 /** @param {number[]} cells */
 const coordinates = (cells) => cells.map((c) => `r${rowOf(c) + 1}c${colOf(c) + 1}`).join("、");
-/** @param {string} id @param {number[]} premises @param {Candidate[]} placements @param {Candidate[]} eliminations @param {string} reason @returns {Pattern} */
-const result = (id, premises, placements, eliminations, reason) => ({
+/** @param {string} id @param {number[]} premises @param {Candidate[]} placements @param {Candidate[]} eliminations @param {import("./proof-verifier.js").Teaching} teaching @returns {Pattern} */
+const result = (id, premises, placements, eliminations, teaching) => ({
   techniqueId: id,
   premiseCells: [...new Set(premises)].sort((a, b) => a - b),
   placements,
   eliminations,
-  reason,
+  teaching,
+  reason: teaching.reasoning.join("\n"),
 });
 /** @param {readonly number[]} masks @param {readonly number[]} cells @param {number} digits @returns {Candidate[]} */
 const removals = (masks, cells, digits) =>
@@ -93,7 +95,13 @@ export function detectPattern(values, masks, techniqueId, effectMasks = masks) {
         [cell],
         [{ cell, digit }],
         [],
-        `${coordinates([cell])} 只剩候選數 ${digit}，因此必須填入 ${digit}。`
+        lesson(
+          `看看 ${coordinates([cell])} 還有哪些候選數`,
+          `排除同橫列、同直行與同宮已出現的數字後，${coordinates([cell])} 只剩一個候選數。`,
+          "這格只剩唯一候選數",
+          `根據目前的候選數，${coordinates([cell])} 已排除 1 到 9 的其他 8 個數字，只剩 ${digit} 可填。`,
+          `${coordinates([cell])} 填入 ${digit}`
+        )
       );
     }
   }
@@ -109,7 +117,13 @@ export function detectPattern(values, masks, techniqueId, effectMasks = masks) {
             [...unit],
             [{ cell: empty[0], digit: missing[0] }],
             [],
-            `這個區域只剩 ${coordinates(empty)} 未填，缺少的數字是 ${missing[0]}。`
+            lesson(
+              `找出${unitName(unit)}缺少的數字`,
+              `${unitName(unit)}已填滿 8 格，只剩 ${coordinates(empty)} 一格空白。`,
+              "同一區域的最後一個數字",
+              `${unitName(unit)}必須包含 1 到 9 各一次，目前只缺 ${missing[0]}，因此 ${coordinates(empty)} 只能填 ${missing[0]}。`,
+              `${coordinates(empty)} 填入 ${missing[0]}`
+            )
           );
       } else
         for (const digit of DIGITS) {
@@ -121,7 +135,13 @@ export function detectPattern(values, masks, techniqueId, effectMasks = masks) {
               [...unit],
               [{ cell: spots[0], digit }],
               [],
-              `這個區域只有 ${coordinates(spots)} 能填 ${digit}，因此必須在此填入 ${digit}。`
+              lesson(
+                `找出${unitName(unit)}中 ${digit} 的位置`,
+                `${unitName(unit)}還有 ${empty.length} 格空白，但候選數 ${digit} 只出現在其中一格。`,
+                `${unitName(unit)}只有這一格能填 ${digit}`,
+                `雖然 ${coordinates(spots)} 還有其他候選數，但整個${unitName(unit)}裡只有 ${coordinates(spots)} 能放 ${digit}，因此 ${digit} 必須填在這裡。`,
+                `${coordinates(spots)} 填入 ${digit}`
+              )
             );
         }
     }
@@ -148,7 +168,7 @@ export function detectPattern(values, masks, techniqueId, effectMasks = masks) {
               cells,
               [],
               eliminated,
-              `${coordinates(cells)} 的候選數合起來只有 ${maskDigits(union).join("、")}。這 ${size} 格必須占用這 ${size} 個數字，同區域其他格可刪除它們。`
+              subsetLesson(unit, cells, maskDigits(union), false)
             );
         }
       } else {
@@ -161,13 +181,7 @@ export function detectPattern(values, masks, techniqueId, effectMasks = masks) {
           if (cells.length !== size) continue;
           const eliminated = removals(effectMasks, cells, ALL_DIGITS & ~selectedMask);
           if (eliminated.length)
-            return result(
-              id,
-              [...unit],
-              [],
-              eliminated,
-              `這個區域的 ${digits.join("、")} 只出現在 ${coordinates(cells)}。這 ${size} 個數字必須占用這 ${size} 格，因此這些格可刪除其他候選數。`
-            );
+            return result(id, [...unit], [], eliminated, subsetLesson(unit, cells, digits, true));
         }
       }
     }
@@ -195,7 +209,7 @@ export function detectPattern(values, masks, techniqueId, effectMasks = masks) {
               [...unit],
               [],
               eliminated,
-              `來源區域的 ${digit} 只可能在 ${coordinates(cells)}，而它們也位於同一${id === "pointing" ? "橫列或直行" : "宮"}。因此目標區域中來源區域以外的格可刪除 ${digit}。`
+              lockedLesson(unit, target, cells, digit, id === "pointing")
             );
         }
       }
@@ -250,10 +264,24 @@ function fish(masks, id, n, finned, effectMasks) {
           const coverName = transposed ? "橫列" : "直行";
           const baseLines = `第 ${bases.map((b) => b + 1).join("、")} ${baseName}`;
           const coverLines = `第 ${covers.map((c) => c + 1).join("、")} ${coverName}`;
+          const count = ["", "", "兩", "三", "四"][n];
+          const pattern = n === 2 ? "X-Wing" : "Swordfish";
+          if (!finned)
+            return result(
+              id,
+              core,
+              [],
+              eliminated,
+              lesson(
+                `比較${count}條${baseName}上 ${digit} 的位置`,
+                `候選數 ${digit} 在${baseLines}只出現在 ${coordinates(core)}，全部落在${coverLines}。`,
+                `${count}條${baseName}的 ${digit} 鎖住這${count}條${coverName}`,
+                `${baseLines}各需一個 ${digit}，且同一${coverName}不能重複。${n === 2 ? "無論落在哪一組對角，" : ""}這${count}個 ${digit} 必須分別占住${coverLines}，因此這${count}條${coverName}上的其他格都不能再填 ${digit}。`,
+                `刪除${coverLines}上其餘格的候選數 ${digit}。`
+              )
+            );
           const targetCells = coordinates(eliminated.map((e) => e.cell));
-          const targetLines = finned
-            ? `第 ${[...new Set(eliminated.map(({ cell }) => (transposed ? rowOf(cell) : colOf(cell)) + 1))].sort((a, b) => a - b).join("、")} ${coverName}`
-            : coverLines;
+          const targetLines = `第 ${[...new Set(eliminated.map(({ cell }) => (transposed ? rowOf(cell) : colOf(cell)) + 1))].sort((a, b) => a - b).join("、")} ${coverName}`;
           const finTrue =
             fins.length === 1
               ? `${coordinates(fins)} 填入 ${digit}`
@@ -263,27 +291,28 @@ function fish(masks, id, n, finned, effectMasks) {
               ? `${coordinates(fins)} 不填 ${digit}`
               : `${coordinates(fins)} 都不填 ${digit}`;
           const targetNoun = eliminated.length === 1 ? "這個目標格" : "這些目標格";
-          const requirement = `${baseLines}都還沒填入 ${digit}，而每個${baseName}都必須有一個 ${digit}。這些${baseName}的 ${digit} 只剩魚形本體的位置，全部位於${coverLines}。`;
+          const requirement = `${baseLines}都還沒填入 ${digit}，而每個${baseName}都必須有一個 ${digit}。這些${baseName}的 ${digit} 可能位置全部位於${coverLines}。`;
           const counting = `同一${coverName}不能有兩個 ${digit}，所以這 ${n} 個 ${digit} 必須分別占用這 ${n} 個${coverName}。也就是說，這些${coverName}中的 ${digit} 都在${baseLines}內。${targetCells} 位於${targetLines}，卻不在${baseLines}內，因此不能再填 ${digit}。`;
-          // Keep the first sentence factual: firstObservation uses it for stage 1.
-          // Newlines become separate reading paragraphs without changing the proof.
-          const reason = (
-            finned
-              ? [
-                  `候選數 ${digit} 的魚形本體為 ${coordinates(core)}，鰭是額外的候選位置 ${coordinates(fins)}。`,
-                  `情況一：若 ${finTrue}，${targetCells} 與鰭在同一宮；同一宮不能有兩個 ${digit}，所以${targetNoun}不能填 ${digit}。`,
-                  `情況二：若 ${finsFalse}，${requirement}`,
-                  counting,
-                  `兩種情況下，${targetCells} ${eliminated.length === 1 ? "" : "都"}不能是 ${digit}，因此可刪除候選數 ${digit}。`,
-                ]
-              : [
-                  `候選數 ${digit} 在${baseLines}只出現在 ${coordinates(core)}，這些格組成魚形本體。`,
-                  requirement,
-                  counting,
-                  `因此 ${targetCells} 可刪除候選數 ${digit}。`,
-                ]
-          ).join("\n");
-          return result(id, [...core, ...fins], [], eliminated, reason);
+          const paragraphs = [
+            `候選數 ${digit} 在${baseLines}除了位於${coverLines}的 ${coordinates(core)}，還有同宮內的鰭格 ${coordinates(fins)}。`,
+            `情況一：若 ${finTrue}，${targetCells} 與鰭在同一宮；同一宮不能有兩個 ${digit}，所以${targetNoun}不能填 ${digit}。`,
+            `情況二：若 ${finsFalse}，${requirement}`,
+            counting,
+            `兩種情況下，${targetCells} ${eliminated.length === 1 ? "" : "都"}不能是 ${digit}，因此可刪除候選數 ${digit}。`,
+          ];
+          return result(
+            id,
+            [...core, ...fins],
+            [],
+            eliminated,
+            lesson(
+              `找出近似 ${pattern} 與多出的鰭（Fin）`,
+              paragraphs[0],
+              `分兩種情況討論鰭格 ${coordinates(fins)}`,
+              paragraphs.join("\n"),
+              `兩種情況都排除目標格的 ${digit}，可直接刪除。`
+            )
+          );
         }
       }
     }

@@ -12,6 +12,7 @@ import { hasCandidate, isLegal, setAnswer, toggleCandidate, valueAt } from "../g
  * @typedef {Object} Hint
  * @property {string} techniqueId
  * @property {string} name
+ * @property {import("./references.js").TECHNIQUE_REFERENCES[string]} [reference]
  * @property {[HintStage, HintStage, HintStage]} stages
  * @property {number[]} observeCells
  * @property {number[]} premiseCells

@@ -1,9 +1,9 @@
-import { rowOf, colOf, boxOf, maskDigits, bit } from "../game/board.js";
+import { rowOf, colOf, boxOf } from "../game/board.js";
 
 /** @param {number} cell */
-const coordinate = (cell) => `r${rowOf(cell) + 1}c${colOf(cell) + 1}`;
-/** @param {number[]} cells */
-function unitName(cells) {
+export const coordinate = (cell) => `r${rowOf(cell) + 1}c${colOf(cell) + 1}`;
+/** @param {readonly number[]} cells */
+export function unitName(cells) {
   for (const { position, name } of [
     { position: rowOf, name: "橫列" },
     { position: colOf, name: "直行" },
@@ -15,80 +15,61 @@ function unitName(cells) {
   return "這個區域";
 }
 
-const titles = {
-  "naked-pair": "比較兩格的候選數",
-  "hidden-pair": "找出兩個數字出現的位置",
-  pointing: "留意宮內候選數的排列",
-  "box-line": "留意同一線上的候選數位置",
-  "naked-triple": "比較三格的候選數",
-  "hidden-triple": "找出三個數字出現的位置",
-  "x-wing": "比較兩條線上的候選數位置",
-  "chute-remote-pair": "找出同一帶中的相同數對",
-  "xy-wing": "比較樞紐與兩翼的候選數",
-  "w-wing": "找出相同數對與兩位置連結",
-  "simple-colouring": "從只有兩個位置的候選數開始",
-  "naked-quad": "比較四格的候選數",
-  "hidden-quad": "找出四個數字出現的位置",
-  swordfish: "比較三條線上的候選數位置",
-  "xyz-wing": "比較樞紐與兩翼的候選數",
-  jellyfish: "比較四條線上的候選數位置",
-  "finned-x-wing": "找出魚形本體與額外的候選位置",
-  "finned-swordfish": "找出魚形本體與額外的候選位置",
-};
-
-/**
- * Presentation only: keep the detector's factual setup, without its deduction.
- * The earlier detectors put that setup in the first sentence (the first two
- * for W-Wing). Tests cover every such technique so copy changes cannot silently
- * turn an observation into an elimination. Singles get an earlier starting
- * point rather than copying the detector's placement instruction.
- * @param {import('./proof-verifier.js').Step} step
- * @param {number[]} values
- * @param {number[]} masks
- * @returns {{title: string, description: string[]}}
- */
-export function firstObservation(step, values, masks) {
-  const unit = unitName(step.premiseCells);
-  if (step.techniqueId === "full-house") {
-    const cell = step.placements[0].cell;
-    const filled = step.premiseCells.map((c) => values[c]).filter(Boolean);
-    return {
-      title: `找出${unit}缺少的數字`,
-      description: [`${unit}已有 ${filled.join("、")}，只剩 ${coordinate(cell)} 一格空白。`],
-    };
-  }
-  if (step.techniqueId === "naked-single") {
-    const cell = step.placements[0].cell;
-    return {
-      title: `看看 ${coordinate(cell)} 還有哪些候選數`,
-      description: [`${coordinate(cell)} 目前只剩候選數 ${maskDigits(masks[cell]).join("、")}。`],
-    };
-  }
-  if (step.techniqueId === "hidden-single") {
-    const digit = step.placements[0].digit;
-    const empty = step.premiseCells.filter((cell) => !values[cell]);
-    return {
-      title: `找出${unit}中 ${digit} 的位置`,
-      description: [
-        `${unit}還有 ${empty.length} 格空白，但候選數 ${digit} 只出現在其中一格。先找出是哪一格。`,
-      ],
-    };
-  }
-  if (step.techniqueId === "pointing" || step.techniqueId === "box-line") {
-    const digit = step.eliminations[0].digit;
-    const spots = step.premiseCells.filter((cell) => masks[cell] & bit(digit));
-    const shared =
-      step.techniqueId === "pointing" ? unitName(spots) : `第 ${boxOf(spots[0]) + 1} 宮`;
-    return {
-      title: titles[step.techniqueId],
-      description: [
-        `${unit}的候選數 ${digit} 只出現在 ${spots.map(coordinate).join("、")}，這些格都位於${shared}。`,
-      ],
-    };
-  }
-  const facts = step.reason.split("。").slice(0, step.techniqueId === "w-wing" ? 2 : 1);
+/** @param {string} observeTitle @param {string} observation @param {string} reasonTitle @param {string} reason @param {string} conclusion */
+export function lesson(observeTitle, observation, reasonTitle, reason, conclusion) {
   return {
-    title: titles[/** @type {keyof typeof titles} */ (step.techniqueId)] ?? "觀察候選數的分布",
-    description: facts.map((fact) => `${fact.replace(/^(這個區域|來源區域)/, unit)}。`),
+    observeTitle,
+    observe: [observation],
+    reasonTitle,
+    reasoning: reason.split("\n"),
+    conclusion: [conclusion],
   };
+}
+
+/** @param {readonly number[]} unit @param {number[]} cells @param {number[]} digits @param {boolean} hidden */
+export function subsetLesson(unit, cells, digits, hidden) {
+  const house = unitName(unit);
+  const spots = cells.map(coordinate).join("、");
+  const numbers = digits.join("、");
+  const count = ["", "", "兩", "三", "四"][digits.length];
+  const pair = digits.length === 2;
+  if (hidden)
+    return lesson(
+      `找出${house}中 ${numbers} 出現的位置`,
+      `在${house}內，候選數 ${numbers} 只出現在 ${spots} 這${count}格。`,
+      pair ? `${digits.join(" 與 ")} 只能放在這兩格` : `這${count}個數字只能放進這${count}格`,
+      `因為 ${numbers} 在${house}沒有其他位置可填，必須占滿 ${spots}，這${count}格內的其他候選數都可以刪除。`,
+      `刪除 ${spots} 內除 ${numbers} 外的候選數。`
+    );
+  return lesson(
+    `比較${house}內${count}格的候選數`,
+    pair
+      ? `留意 ${spots}，這兩格都只剩相同的候選數 ${numbers}。`
+      : `${spots} 這${count}格的候選數合起來只有 ${numbers}，不必每格都有全部${count}個數字。`,
+    pair ? `這兩格鎖住 ${digits.join(" 與 ")}` : `${count}格共占這${count}個數字`,
+    `${spots} 都在${house}內，且只能從 ${numbers} 中選。這${count}格必須各填一個不同的數字，因此${house}內其他格都不能再填這${count}個數字。`,
+    `刪除${house}其他格的候選數 ${numbers}。`
+  );
+}
+
+/** @param {readonly number[]} unit @param {readonly number[]} target @param {number[]} cells @param {number} d @param {boolean} pointing */
+export function lockedLesson(unit, target, cells, d, pointing) {
+  const box = unitName(pointing ? unit : target);
+  const line = unitName(pointing ? target : unit);
+  const spots = cells.map(coordinate).join("、");
+  return pointing
+    ? lesson(
+        `留意${box}內 ${d} 的排列`,
+        `${box}的候選數 ${d} 只出現在 ${spots}，且全部落在${line}。`,
+        `宮內的 ${d} 全在同一${line.slice(-2)}`,
+        `${box}的 ${d} 一定要填在 ${spots} 其中一格，而它們都在${line}上。因此${line}在${box}以外的格子都不能再填 ${d}。`,
+        `刪除${line}上宮外格的候選數 ${d}。`
+      )
+    : lesson(
+        `留意${line}上 ${d} 的位置`,
+        `${line}的候選數 ${d} 只出現在 ${spots}，全部落在${box}內。`,
+        `${line}的 ${d} 鎖在${box}內`,
+        `${line}必須在 ${spots} 之中填入 ${d}，代表${box}的 ${d} 已被這幾格占住。因此${box}在${line}以外的格子都不能再填 ${d}。`,
+        `刪除${box}內其他格的候選數 ${d}。`
+      );
 }

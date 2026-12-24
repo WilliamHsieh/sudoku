@@ -124,7 +124,8 @@ function endpointConclusions(first, last, targets, reasoning) {
   ];
 }
 
-function chainTeaching(nodes, path, masks, targets, grouped = false) {
+function chainTeaching(nodes, path, masks, targets, techniqueId) {
+  const grouped = techniqueId === "grouped-x-cycles";
   const first = nodes[path[0]],
     last = nodes[path[path.length - 1]];
   const facts = [];
@@ -133,19 +134,27 @@ function chainTeaching(nodes, path, masks, targets, grouped = false) {
   if (grouped) {
     const group = nodes[path.find((index) => nodes[index].cells.length > 1)];
     facts.unshift(
-      `先把 ${group.cells.map(label).join("、")} 看成一組可能的位置：說「這組有 ${group.digit}」，只表示其中一格填 ${group.digit}，不是每一格都填。`
+      `先把同宮同線的 ${group.cells.map(label).join("、")} 看成一組可能的位置：說「這組有 ${group.digit}」，只表示其中一格填 ${group.digit}，不是每一格都填。`
     );
   }
-  const reasoning = [`先假設 ${nodeNo(first)}，看看後面的格子會被迫怎麼填。`];
+  const reasoning = [
+    `先假設 ${nodeNo(first)}。沿強連結，兩端至少有一端成立。沿弱連結，兩端不能同時成立。`,
+  ];
   for (let i = 0; i < path.length - 1; i++)
     reasoning.push(transition(nodes[path[i]], nodes[path[i + 1]], i % 2 === 1, masks));
   reasoning.push(
     `如果 ${nodeNo(first)}，剛才就一路推到 ${nodeYes(last)}；另一種情況則是 ${nodeYes(first)}。因此「${nodeYes(first)}」和「${nodeYes(last)}」至少會發生一個。`
   );
   return teaching(
-    grouped ? "先找這個數字能落在哪幾格" : "先找只剩兩個選擇的位置",
+    grouped
+      ? "把同宮同線的數格視為群組節點"
+      : techniqueId === "aic"
+        ? "觀察強弱交替的候選推理鏈"
+        : `追蹤數字 ${first.digit} 的強弱交替鏈`,
     facts.slice(0, 5),
-    "先假設起點不填，再一步一步往下推",
+    techniqueId === "aic"
+      ? "假設起點不成立，沿鏈推到終點必成立"
+      : `假設起點不填 ${first.digit}，沿${grouped ? "群組" : ""}鏈推到終點必有 ${first.digit}`,
     reasoning,
     endpointConclusions(first, last, targets, reasoning)
   );
@@ -180,9 +189,9 @@ function xyTeaching(path, shared, masks, digit, targets) {
     `若 ${nodeNo(first)}，${nodeMust(last)}；若 ${nodeYes(first)}，第一端本來就有 ${digit}。所以 ${label(path[0])}、${label(path[path.length - 1])} 至少一格填 ${digit}。`
   );
   return teaching(
-    "先找每格都只剩兩個候選的接力路線",
+    "找出由雙候選格串成的接力鏈",
     facts,
-    "假設第一格不填，再追到最後一格",
+    `假設起點不填 ${digit}，一路迫使終點填 ${digit}`,
     reasoning,
     endpointConclusions(
       first,
@@ -252,9 +261,9 @@ function medusaTeaching(g, masks, root, destinations, conflict, targetWitnesses,
       );
 
     return teaching(
-      "先找能一路帶動其他格的兩個選擇",
+      "用同格雙候選與同區域雙位置建立雙色強連結網路",
       observe,
-      "試填起點，找出具體的矛盾",
+      "同色候選互相衝突，這一色不能成立",
       reasoning,
       [
         `矛盾發生在 ${a.cells.map(label).join("、")} 和 ${b.cells.map(label).join("、")}，因此不能採用「${nodeYes(start)}」這個起點。`,
@@ -272,9 +281,9 @@ function medusaTeaching(g, masks, root, destinations, conflict, targetWitnesses,
   });
   if (links.length > 1) reasoning.push(...links.map((text) => text + "。"));
   return teaching(
-    "先找能一路帶動其他格的兩個選擇",
+    "用同格雙候選與同區域雙位置建立雙色強連結網路",
     observe,
-    "把起點的兩種可能分開檢查",
+    "目標候選與兩種顏色都衝突",
     reasoning,
     [
       links.length === 1
@@ -442,7 +451,7 @@ function xCycles(values, masks, effectMasks, grouped) {
             path,
             masks,
             targets.map((cell) => ({ cells: [cell], digit })),
-            grouped
+            id
           )
         );
       },
@@ -540,7 +549,8 @@ function aic(values, masks, effectMasks) {
         g.nodes,
         path,
         masks,
-        eliminated.map((index) => g.nodes[index])
+        eliminated.map((index) => g.nodes[index]),
+        "aic"
       )
     );
   });
