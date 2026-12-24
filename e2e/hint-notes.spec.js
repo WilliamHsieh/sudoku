@@ -104,7 +104,7 @@ test("real Auto Worker applies a visible elimination without repeating it and su
   await page.locator("#hint-trigger").click();
   await expectHintStage(panel, 1);
   await clickHintBody(page, "right");
-  await expect(panel.locator(".technique")).toHaveText("XY-Wing");
+  await expect(panel.locator(".technique")).toHaveText("XY-Wing（Y-Wing）");
   await clickHintBody(page, "right");
   await expect(five).not.toHaveClass(/hint-elimination/);
   await expect(five).toHaveClass(/invisible/);

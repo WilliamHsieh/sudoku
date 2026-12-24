@@ -95,7 +95,7 @@ test("tap halves page near the middle and preserve apply, undo, and close", asyn
   await expectHintStage(panel, 2);
   await expectSegments(panel, [paleBlue, blue, grey]);
   await expectHiddenStepButtons(panel);
-  await expect(panel.locator(".hint-footer")).toHaveCount(0);
+  await expect(panel.locator(".hint-source-footer a")).toBeInViewport();
   await tapHintBody(page, 0.48);
   await expectHintStage(panel, 1);
   await expectSegments(panel, [blue, paleBlue, grey]);
