@@ -38,7 +38,7 @@ test("custom games are separate resumable slots and legacy saves remain untouche
   await seed(page, { custom: true });
   await expect(page.getByRole("button", { name: /Unfinished/ })).toContainText("1");
   await page.getByRole("button", { name: /Unfinished/ }).click();
-  await page.getByRole("button", { name: /Resume .* · Custom #1/ }).click();
+  await page.getByRole("button", { name: /Resume Custom · #1/ }).click();
   await expect(page.locator(".header .t1")).toHaveText("Custom #1");
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await page.reload();
@@ -106,13 +106,13 @@ test.describe("dates in Unfinished", () => {
     await seed(page, { mode: "medium" });
     await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    const saved = page.locator(".uf-title", { hasText: "2026-11-11 · Medium" });
+    const saved = page.locator(".uf-title", { hasText: "Medium · Nov 11" });
     await saved.click();
     await expect(page.locator(".board")).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(saved).toBeVisible();
-    await expect(page.getByText(/2026-12-02 · Medium/)).toHaveCount(0);
-    await expect.poll(() => visibleTitles(page)).toEqual(["2026-11-11 · Medium"]);
+    await expect(page.getByText(/Medium · Today/)).toHaveCount(0);
+    await expect.poll(() => visibleTitles(page)).toEqual(["Medium · Nov 11"]);
     const clipped = await page.locator(".uf-title").evaluate((el) => ({
       overflowX: el.scrollWidth > el.clientWidth,
       overflowY: el.scrollHeight > el.clientHeight,
@@ -127,12 +127,15 @@ test.describe("dates in Unfinished", () => {
   }) => {
     await seed(page, { mode: "medium" });
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    await expect.poll(() => visibleTitles(page)).toEqual(["2026-11-11 · Medium"]);
+    await expect.poll(() => visibleTitles(page)).toEqual(["Medium · Today"]);
     // Screen readers hear "Resume", the title and the elapsed time, as before the visible prefix was removed.
+    await expect(page.locator(".uf-delete")).toHaveAccessibleName(
+      "Delete unfinished Medium · Today"
+    );
     const time = await page.locator(".uf-time").innerText();
     await expect(
       page.getByRole("button", {
-        name: `Resume 2026-11-11 · Medium ${time}`,
+        name: `Resume Medium · Today ${time}`,
         exact: true,
       })
     ).toHaveCount(1);
@@ -143,30 +146,30 @@ test.describe("dates in Unfinished", () => {
     ["easy", "Easy"],
     ["hard", "Hard"],
   ]) {
-    test(`a Home ${name} game reads <start day> · ${name}`, async ({ page }) => {
+    test(`a Home ${name} game reads ${name} · Today`, async ({ page }) => {
       await seed(page, { mode });
       await page.getByRole("button", { name: /Unfinished/ }).click();
-      await expect.poll(() => visibleTitles(page)).toEqual([`2026-11-11 · ${name}`]);
+      await expect.poll(() => visibleTitles(page)).toEqual([`${name} · Today`]);
     });
   }
 
-  test("a level picked from Choose L1–L8 shows only its level, before and after Resume", async ({
+  test("a level picked from Choose L1–L8 shows its level and number, before and after Resume", async ({
     page,
   }) => {
     await seed(page, { level: 4, highest: 4 });
     await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
     await page.getByRole("button", { name: /Unfinished/ }).click();
-    const saved = page.locator(".uf-title", { hasText: "L4" });
-    await expect.poll(() => visibleTitles(page)).toEqual(["L4"]);
+    const saved = page.locator(".uf-title", { hasText: "L4 · #1" });
+    await expect.poll(() => visibleTitles(page)).toEqual(["L4 · #1"]);
     await saved.click();
     await expect(page.locator(".board")).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
-    await expect.poll(() => visibleTitles(page)).toEqual(["L4"]);
+    await expect.poll(() => visibleTitles(page)).toEqual(["L4 · #1"]);
   });
 
   for (const [options, row] of [
-    [{ mode: "medium" }, "2026-11-11 · Medium"],
-    [{ level: 4, highest: 4 }, "L4"],
+    [{ mode: "medium" }, "Medium · Today"],
+    [{ level: 4, highest: 4 }, "L4 · #1"],
   ]) {
     test(`${row} is not a Custom puzzle`, async ({ page }) => {
       await seed(page, options);
@@ -189,8 +192,8 @@ test.describe("dates in Unfinished", () => {
       await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
       await page.getByRole("button", { name: /Unfinished/ }).click();
       const saved = page.locator(".uf-title", { hasText: label });
-      // Saved Daily/NYT labels are shown as they are, in full, beside a plain level row.
-      await expect.poll(() => visibleTitles(page)).toEqual(["L3", `${label}`]);
+      // Saved Daily/NYT labels are shown as they are, in full, beside a numbered level row.
+      await expect.poll(() => visibleTitles(page)).toEqual(["L3 · #1", label]);
       await saved.click();
       await expect(page.locator(".header .t1")).toHaveText(label);
       await page.locator(".header").getByRole("button", { name: "Back", exact: true }).click();
