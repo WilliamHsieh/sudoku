@@ -1,3 +1,4 @@
+import { lesson, unitName } from "./engine-observations.js";
 // Clean-room bounded patterns. Deductions are relative to the supplied candidate
 // model: player-owned Auto candidates or board-certified Tidy candidates.
 import { PEERS, bit, maskDigits, popcount, rowOf, colOf, boxOf } from "../game/board.js";
@@ -16,12 +17,13 @@ const units = [rowOf, colOf, boxOf].flatMap((f) =>
 const sees = (a, b) => PEERS[a].includes(b);
 const label = (c) => `r${rowOf(c) + 1}c${colOf(c) + 1}`;
 const labels = (cs) => cs.map(label).join("、");
-const result = (techniqueId, premiseCells, eliminations, reason) => ({
+const result = (techniqueId, premiseCells, eliminations, teaching) => ({
   techniqueId,
   premiseCells: [...new Set(premiseCells)],
   placements: [],
   eliminations,
-  reason,
+  teaching,
+  reason: teaching.reasoning.join("\n"),
 });
 const effects = (masks, targets, digits) =>
   targets.flatMap((cell) =>
@@ -54,9 +56,15 @@ function wings(masks, xyz, effectMasks) {
             id,
             [p, a, b],
             out,
-            xyz
-              ? `${label(p)} 只有 ${maskDigits(masks[p]).join("、")}；${label(a)} 只有 ${maskDigits(masks[a]).join("、")}，${label(b)} 只有 ${maskDigits(masks[b]).join("、")}。樞紐若填 ${d}，已確定一個 ${d}；若填另外任一數字，對應翼格必須填 ${d}。所以同時看見這三格的格子不能填 ${d}。`
-              : `${label(p)} 只有 ${maskDigits(masks[p]).join("、")}；${label(a)} 只有 ${maskDigits(masks[a]).join("、")}，${label(b)} 只有 ${maskDigits(masks[b]).join("、")}。樞紐的兩種取值各會迫使一個翼格填 ${d}；因此同時看見兩個翼格的格子不能填 ${d}。`
+            lesson(
+              `觀察${xyz ? "三候選" : ""}樞紐 ${label(p)} 與兩翼 ${labels([a, b])}`,
+              `${label(p)} 同時看見兩翼。${[p, a, b].map((c) => `${label(c)} 只剩 ${maskDigits(masks[c]).join("、")}`).join("，")}。`,
+              xyz ? `樞紐與兩翼至少有一格必填 ${d}` : `樞紐無論填哪一數，兩翼之一必出現 ${d}`,
+              xyz
+                ? `若 ${label(p)} 填 ${d}，三格中就已有 ${d}。若 ${label(p)} 填另外兩數之一，對應翼格就被迫填 ${d}。`
+                : `若 ${label(p)} 填 ${maskDigits(masks[a] & ~bit(d))[0]}，會迫使 ${label(a)} 填 ${d}。填另一數則迫使 ${label(b)} 填 ${d}。因此兩翼至少有一格是 ${d}。`,
+              `同時看見 ${labels(xyz ? [p, a, b] : [a, b])} 的格子都不能填 ${d}。`
+            )
           );
       }
   }
@@ -87,7 +95,13 @@ function wWing(masks, effectMasks) {
               "w-wing",
               [a, b, u, v],
               out,
-              `${labels([a, b])} 都只有 ${maskDigits(masks[a]).join("、")}。同一單位的 ${d} 只在 ${labels(link)}，兩端分別看見這兩個位置。若兩端都填 ${d}，這個單位會無處填 ${d}；所以至少一端填 ${other}，共同可見格不能填 ${other}。`
+              lesson(
+                "找出兩個相同雙候選格與連結",
+                `${labels([a, b])} 都只剩 ${maskDigits(masks[a]).join("、")}。在${unitName(unit)}中，${d} 只剩 ${labels(link)} 兩個位置，兩端各看見一個位置。`,
+                `兩端不能同時填 ${d}`,
+                `若 ${labels([a, b])} 都填 ${d}，會同時擋住 ${labels(link)}，讓${unitName(unit)}無處可放 ${d}。因此兩端至少有一格必須填 ${other}。`,
+                `同時看見 ${labels([a, b])} 的格子都不能填 ${other}。`
+              )
             );
         }
     }
@@ -143,16 +157,22 @@ function chuteRemotePair(values, masks, effectMasks) {
             "chute-remote-pair",
             [a, b, ...bridge],
             out,
-            `${labels([a, b])} 都只有 ${ds.join("、")}，位於同一帶的不同線和不同宮。第三宮（${labels(bridge)}）的 ${excluded.join("、")} 只落在兩端所在的線。` +
-              excluded
-                .map(
-                  (d) =>
-                    `兩端不能同時填 ${d}，否則第三宮將無處填 ${d}；所以至少一端填 ${ds.find((other) => other !== d)}，共同可見格不能填 ${ds.find((other) => other !== d)}。`
-                )
-                .join("") +
-              (excluded.length === 2
-                ? "兩端必定一人一數。此外，兩端所在的線在第三宮以外，其他格也不能填這兩數：對任何一數，若本端不是它，另一端就是它，第三宮便必須在本端這一線填它。"
-                : "")
+            lesson(
+              `找出同一${lineOf === rowOf ? "橫帶" : "直帶"}中的相同雙候選格`,
+              `${labels([a, b])} 都只剩 ${ds.join("、")}，位於不同宮與不同${lineOf === rowOf ? "橫列" : "直行"}。`,
+              `第三宮使兩端不能同時填 ${excluded.join(" 或 ")}`,
+              `第三宮（${labels(bridge)}）的 ${excluded.join("、")} 只落在兩端所在的線。` +
+                excluded
+                  .map(
+                    (d) =>
+                      `兩端不能同時填 ${d}，否則第三宮將無處填 ${d}；所以至少一端填 ${ds.find((other) => other !== d)}，共同可見格不能填 ${ds.find((other) => other !== d)}。`
+                  )
+                  .join("") +
+                (excluded.length === 2
+                  ? "兩端必須各填一個不同的數字。此外，兩端所在的線在第三宮以外，其他格也不能填這兩數：對任何一數，若本端不是它，另一端就是它，第三宮便必須在本端這一線填它。"
+                  : ""),
+              `刪除 ${labels([...new Set(out.map((e) => e.cell))])} 中受限制的候選數 ${removed.join("、")}。`
+            )
           );
       }
   }
@@ -195,11 +215,14 @@ function colouring(masks, effectMasks) {
       ];
       const conflicts = groups.map((g) => g.some((c, i) => g.slice(i + 1).some((n) => sees(c, n))));
       if (conflicts[0] && conflicts[1]) continue;
-      const links = queue
-        .flatMap((c) =>
-          [...adjacency[c]].filter((n) => c < n).map((n) => `${label(c)}↔${label(n)}`)
-        )
-        .join("、");
+      const colourLesson = (title, reason, conclusion) =>
+        lesson(
+          `追蹤 ${d} 的二選一強連結`,
+          `在多個區域中，${d} 都只剩兩個位置。沿著連結交替標色，A 組是 ${labels(groups[0])}，B 組是 ${labels(groups[1])}。`,
+          title,
+          `每對相連的格子中恰好一格填 ${d}，所以一組全填 ${d}，另一組都不填。${reason}`,
+          conclusion
+        );
       for (let shade = 0; shade < 2; shade++)
         if (conflicts[shade]) {
           const out = effects(effectMasks, groups[shade], [d]);
@@ -208,7 +231,11 @@ function colouring(masks, effectMasks) {
             "simple-colouring",
             queue,
             out,
-            `數字 ${d} 的強連結（各單位只剩兩個位置）為 ${links}。沿連結交替標色，同色的 ${labels(groups[shade])} 中有兩格互相可見，不能同時為真，因此這一色的所有候選 ${d} 都可刪除。`
+            colourLesson(
+              "同組有兩格互相看見，整組都不成立",
+              `${labels(groups[shade])} 中有兩格互相看見，不能同時填 ${d}。`,
+              `刪除 ${shade ? "B" : "A"} 組所有格的候選數 ${d}。`
+            )
           );
         }
       const targets = cells.filter(
@@ -220,7 +247,11 @@ function colouring(masks, effectMasks) {
           "simple-colouring",
           queue,
           out,
-          `數字 ${d} 的強連結（各單位只剩兩個位置）為 ${links}。兩色分別是 ${labels(groups[0])} 和 ${labels(groups[1])}，其中一色必為真。每個目標都同時看見兩色，因此不能填 ${d}。`
+          colourLesson(
+            "目標格同時看見兩組",
+            `不論哪組填 ${d}，目標格都會與其中一格衝突。`,
+            `刪除同時看見兩組的格子中的候選數 ${d}。`
+          )
         );
     }
   }

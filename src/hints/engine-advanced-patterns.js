@@ -85,12 +85,12 @@ function rectangle(masks, effects) {
               [hinge, other, ...positions],
               [{ cell: target, digit }],
               {
-                observeTitle: `先找出 ${digit} 的兩個必選位置`,
+                observeTitle: `先找出 ${digit} 的兩個必選位置（強連結）與受影響的宮`,
                 observe: [
                   `${house(link)} 還沒填 ${digit}，而且只剩 ${labels(link)} 兩格能填。所以這兩格一定有一格是 ${digit}。`,
                   `再看第 ${boxOf(corner) + 1} 宮：這個宮的 ${digit} 只能放在 ${labels(positions)}。接下來檢查 ${label(target)} 能不能填 ${digit}。`,
                 ],
-                reasonTitle: `如果 ${label(target)} 填 ${digit}，會發生什麼？`,
+                reasonTitle: `若 ${label(target)} 填 ${digit}，第 ${boxOf(corner) + 1} 宮將無處可填 ${digit}`,
                 reasoning: [
                   `1. 假設 ${label(target)} 填 ${digit}。${label(hinge)} 和它同在${relation(target, hinge)}，就不能再填 ${digit}。`,
                   `2. ${house(link)} 的兩個位置只剩 ${label(other)}，因此 ${label(other)} 必須填 ${digit}。`,
@@ -150,7 +150,7 @@ function wxyz(masks, effects) {
             cellOptions(group, masks) + "。",
             `這四格合起來只有 ${digits(union)}。先問一個問題：它們能不能完全不填 ${digit}？`,
           ],
-          reasonTitle: `少了 ${digit}，另外三個數字夠用嗎？`,
+          reasonTitle: `少了 ${digit}，另外三數填不滿四格`,
           reasoning: [
             ...maskDigits(union & ~bit(digit)).map((d, index) => {
               const places = group.filter((c) => masks[c] & bit(d));
@@ -229,12 +229,12 @@ function alignedPair(masks, effects) {
         [a, b, ...used.flatMap((s) => s.cells)],
         eliminations,
         {
-          observeTitle: `一起檢查 ${label(a)} 和 ${label(b)} 的填法`,
+          observeTitle: `一起檢查同區域兩格 ${label(a)}、${label(b)} 的合法組合`,
           observe: [
             `${cellOptions([a, b], masks)}。兩格同在${relation(a, b)}，所以不能填相同的數字。`,
             `周圍還有一些空格，同時受到這兩格影響：${used.map((s) => `${labels(s.cells)}（${s.cells.length} 格，只有 ${digits(s.mask)}）`).join("；")}。每組裡的格子在同一橫列、直行或宮，必須填不同的數字。`,
           ],
-          reasonTitle: "假設目標候選成立，另一格還有選擇嗎？",
+          reasonTitle: "假設目標候選成立，另一格所有選項都會矛盾",
           reasoning: eliminations.flatMap(({ cell, digit }) => {
             const mate = cell === a ? b : a;
             return [

@@ -11,6 +11,7 @@
   let nextButton = $state(/** @type {HTMLButtonElement | undefined} */ (undefined));
   const storyGesture = createHintStoryGesture();
   const step = $derived(session.status === "ready" ? session.hint?.stages[session.stage] : null);
+  const reference = $derived(session.hint?.reference);
   const progressLabel = $derived(`第 ${session.stage + 1} 步，共 3 步`);
   const description = $derived(
     !step
@@ -223,7 +224,37 @@
       {/if}
     </div>
   </div>
-  {#if step && session.stage === 2}
+  {#if step && session.stage === 1 && reference}
+    <div class="hint-footer hint-source-footer">
+      <a class="hint-source-link" href={reference.url} target="_blank" rel="noopener noreferrer">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          stroke="var(--ui-soft)"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path
+            d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"
+          />
+        </svg>
+        <span
+          >查看教學：{reference.title}<span class="source">{` · ${reference.source}`}</span></span
+        >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          stroke="var(--blue)"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        </svg>
+      </a>
+    </div>
+  {:else if step && session.stage === 2}
     <div class="hint-footer">
       <div class="hint-actions">
         <button class="hint-primary hint-apply" data-action="apply" onclick={() => session.apply()}
@@ -494,5 +525,44 @@
   }
   .hint-body > :last-child {
     margin-bottom: 12px;
+  }
+
+  .hint-footer.hint-source-footer {
+    border-top: 1px solid var(--hair);
+    padding-top: 10px;
+    margin-top: 12px;
+  }
+  .hint-source-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 8px;
+    margin: 0 -8px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--ui-ink);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 16px;
+  }
+  .hint-source-link:is(:hover, :active) {
+    background: var(--neutral-2);
+  }
+  .hint-source-link svg {
+    flex: none;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .hint-source-link > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .source {
+    color: var(--ui-soft);
+    font-weight: 400;
   }
 </style>

@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { ALL_DIGITS, bit, digitsMask } from "../game/board.js";
 import { newGame } from "../game/game.js";
-import { engineCandidates, findHint, findStep, TECHNIQUES } from "./engine.js";
-import { firstObservation } from "./engine-observations.js";
+import { engineCandidates, findHint, findStep, techniqueNames, TECHNIQUES } from "./engine.js";
 import { legalMasks } from "./proof-verifier.js";
 import corpus from "./fixtures/phase-three-corpus.json";
+import { TECHNIQUE_REFERENCES } from "./references.js";
 
+it("provides one HTTPS guide per supported technique", () => {
+  expect(TECHNIQUES).toHaveLength(33);
+  expect(Object.keys(TECHNIQUE_REFERENCES).sort()).toEqual([...TECHNIQUES].sort());
+  for (const { source, title, url } of Object.values(TECHNIQUE_REFERENCES)) {
+    expect(source.trim()).not.toBe("");
+    expect(title.trim()).not.toBe("");
+    expect(new URL(url).protocol).toBe("https:");
+  }
+});
 const blank = () => Array(81).fill(0);
 const all = () => Array(81).fill(ALL_DIGITS);
 const notesModes = /** @type {const} */ (["auto", "tidy"]);
@@ -33,8 +42,25 @@ function presentationExamples() {
   return result;
 }
 
-describe("earlier techniques start with useful board observations", () => {
+describe("techniques teach from board observations", () => {
   const examples = presentationExamples();
+  for (const id of TECHNIQUES)
+    it(`${id} explains the deduction without repeating the name or using solver jargon`, () => {
+      for (const { values, masks } of examples) {
+        const step = findStep(values, masks, id);
+        if (!step) continue;
+        const teaching = step.teaching;
+        expect(teaching.reasonTitle.trim()).not.toBe("");
+        for (const name of [
+          techniqueNames[id],
+          ...techniqueNames[id].split(/[（）]/).filter(Boolean),
+        ])
+          expect(teaching.reasonTitle).not.toBe(name);
+        expect(JSON.stringify(teaching)).not.toMatch(/來源區域|目標區域|魚形本體|同一帶/);
+        return;
+      }
+      throw new Error(`Missing teaching example for ${id}`);
+    });
   for (const id of TECHNIQUES.slice(0, 21))
     it(`${id} describes its actual premise without giving an elimination`, () => {
       let found = 0;
@@ -43,11 +69,14 @@ describe("earlier techniques start with useful board observations", () => {
         if (!step) continue;
         found++;
         const before = JSON.stringify({ step, values, masks });
-        const observation = firstObservation(step, values, masks);
+        const observation = {
+          title: step.teaching.observeTitle,
+          description: step.teaching.observe,
+        };
         const text = observation.description.join(" ");
         expect(observation.title.length).toBeGreaterThan(4);
         expect(observation.description.length).toBeGreaterThan(0);
-        expect(text).toMatch(/只剩|只有|只出現|候選|已有/);
+        expect(text).toMatch(/只剩|只有|只出現|候選|已填滿/);
         expect(text).not.toMatch(/Auto|Tidy|已驗證|未寫下|視為|刪除|因此|必須填入|不能填/);
         for (const [, r, c] of text.matchAll(/r([1-9])c([1-9])/g))
           expect(step.premiseCells).toContain((Number(r) - 1) * 9 + Number(c) - 1);
@@ -63,9 +92,7 @@ describe("earlier techniques start with useful board observations", () => {
       expect(hint.techniqueId).toBe("full-house");
       expect(hint.stages).toHaveLength(3);
       expect(hint.stages[0].title).toBe("找出第 1 橫列缺少的數字");
-      expect(hint.stages[0].description).toEqual([
-        "第 1 橫列已有 3、4、6、7、8、9、1、2，只剩 r1c1 一格空白。",
-      ]);
+      expect(hint.stages[0].description).toEqual(["第 1 橫列已填滿 8 格，只剩 r1c1 一格空白。"]);
       expect(hint.stages[0].description.join(" ")).not.toContain("填入 5");
       expect(hint.placements).toEqual([{ cell: 0, digit: 5 }]);
       expect(hint.proof.source).toBe(notesMode === "auto" ? "player" : "board");
@@ -79,7 +106,9 @@ describe("earlier techniques start with useful board observations", () => {
     const before = JSON.stringify(state);
     const hint = findHint(state);
     expect(hint.techniqueId).toBe("naked-single");
-    expect(hint.stages[0].description).toEqual(["r1c1 目前只剩候選數 1。"]);
+    expect(hint.stages[0].description).toEqual([
+      "排除同橫列、同直行與同宮已出現的數字後，r1c1 只剩一個候選數。",
+    ]);
     expect(hint.stages[1].description).toEqual([hint.proof.step.reason]);
     expect(hint.candidateMasks[0]).toBe(bit(1));
     expect(hint.proof.source).toBe("player");
@@ -93,7 +122,7 @@ describe("earlier techniques start with useful board observations", () => {
     const hint = findHint({ ...initial, autoRemoved });
     expect(hint.techniqueId).toBe("hidden-single");
     expect(hint.stages[0].description).toEqual([
-      "第 1 橫列還有 9 格空白，但候選數 9 只出現在其中一格。先找出是哪一格。",
+      "第 1 橫列還有 9 格空白，但候選數 9 只出現在其中一格。",
     ]);
     expect(hint.stages[0].description.join(" ")).not.toContain("r1c9");
     expect(hint.placements).toEqual([{ cell: 8, digit: 9 }]);
@@ -111,7 +140,7 @@ describe("earlier techniques start with useful board observations", () => {
       const hint = findHint(state);
       expect(hint.techniqueId).toBe("naked-pair");
       expect(hint.stages).toHaveLength(3);
-      expect(hint.stages[0].description.join(" ")).toContain("的候選數合起來只有");
+      expect(hint.stages[0].description.join(" ")).toContain("都只剩相同的候選數");
       expect(hint.stages[0].coordinates).toEqual(step.premiseCells);
       expect(hint.observeCells).toEqual(step.premiseCells);
       expect(hint.premiseCells).toEqual(step.premiseCells);
@@ -120,7 +149,7 @@ describe("earlier techniques start with useful board observations", () => {
       expect(hint.eliminations).toEqual(step.eliminations);
       expect(hint.proof.step).toEqual(step);
       expect(hint.stages[1].description).toEqual([step.reason]);
-      expect(hint.stages[2].description).toEqual([hint.effect]);
+      expect(hint.stages[2].description).toEqual(step.teaching.conclusion);
       expect(JSON.stringify(state)).toBe(before);
       observations.push(hint.stages[0]);
     }

@@ -83,7 +83,7 @@ test("real Auto Worker applies a visible elimination without repeating it and su
   const panel = page.locator("#hint-panel");
   await expectHintStage(panel, 1);
   await clickHintBody(page, "right");
-  await expect(panel.locator(".technique")).toHaveText("顯性數對");
+  await expect(panel.locator(".technique")).toHaveText("Naked Pair（顯性數對）");
   await clickHintBody(page, "right");
   await expect(panel.locator(".hint-effect")).toContainText("r9c6 刪除 5");
   await panel.locator('[data-action="apply"]').click();

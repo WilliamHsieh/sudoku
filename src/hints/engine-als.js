@@ -127,9 +127,14 @@ function targetConclusions(out, sourceForEffect) {
 
 function teachXZ(a, b, x, out) {
   return {
-    observeTitle: "先找兩組各多一個候選的格子",
-    observe: [`第一組：${groupFact(a)}`, `第二組：${groupFact(b)}`, restrictionFact(a, b, x)],
-    reasonTitle: `分別考慮第一組有沒有 ${x}`,
+    observeTitle: `找出兩組準鎖定集（ALS）與受限共通數 ${x}`,
+    observe: [
+      "準鎖定集的候選數種類比格數多一種。",
+      `第一組：${groupFact(a)}`,
+      `第二組：${groupFact(b)}`,
+      restrictionFact(a, b, x),
+    ],
+    reasonTitle: `${x} 最多只在一組出現，另一組被迫縮成鎖定集`,
     reasoning: [
       `1. 如果第一組 ${labels(a.cells)} 使用 ${x}，第二組的 ${labels(positions(b, x))} 就不能填 ${x}。${remainingFact(b, x)}`,
       `2. 如果第一組 ${labels(a.cells)} 完全沒有使用 ${x}，${remainingFact(a, x)}`,
@@ -144,7 +149,7 @@ function teachXZ(a, b, x, out) {
 function teachDoubleXZ(a, b, rcc, out) {
   const [x, y] = maskDigits(rcc);
   return {
-    observeTitle: "先看兩組候選，以及兩個不能重複的數",
+    observeTitle: "找出兩組準鎖定集（ALS）與兩個受限共通數",
     observe: [
       `第一組：${groupFact(a)}`,
       `第二組：${groupFact(b)}`,
@@ -179,15 +184,15 @@ function teachXYWing(a, pivot, b, x, y, out) {
     );
   }
   return {
-    observeTitle: "先認出三組候選，以及兩處不能重複的位置",
+    observeTitle: `認出三組準鎖定集（ALS）與受限共通數 ${x}、${y}`,
     observe: [
       `第一組：${groupFact(a)}`,
-      `中間組：${groupFact(pivot)}`,
+      `中間樞紐組：${groupFact(pivot)}`,
       `第三組：${groupFact(b)}`,
       restrictionFact(a, pivot, x),
       restrictionFact(pivot, b, y),
     ],
-    reasonTitle: "第一組若缺少這個數，沿著排除會在第三組找到它",
+    reasonTitle: `兩側翼組至少有一組必含 ${unique(out.map((e) => e.digit)).join("、")}`,
     reasoning: reasoning.map((text, i) => `${i + 1}. ${text}`),
     conclusion: targetConclusions(out, ({ digit }) => [
       ...positions(a, digit),
@@ -201,12 +206,12 @@ function teachBlossom(stem, stemDigits, chosen, z, out) {
     (set, i) => chosen.findIndex((other) => other.cellMask === set.cellMask) === i
   );
   return {
-    observeTitle: `從 ${label(stem)} 的每一種可能開始`,
+    observeTitle: `找出花莖格 ${label(stem)} 與對應的各組花瓣（ALS）`,
     observe: [
       `${label(stem)} 只有 ${stemDigits.join("、")}，最後一定填其中一個。`,
       ...distinct.map(groupFact),
     ],
-    reasonTitle: `${label(stem)} 無論填哪一個數，都會迫使某處出現 ${z}`,
+    reasonTitle: `${label(stem)} 無論填哪一個數，都會迫使對應花瓣出現 ${z}`,
     reasoning: chosen.map((set, i) => {
       const d = stemDigits[i],
         spots = positions(set, d);
@@ -230,7 +235,7 @@ function teachSueDeCoq(center, rowSet, boxSet, line, box, masks, lineDigits, out
   const limitFact = (set, part, count, house) =>
     `${labels(set.cells)} 這 ${set.cells.length} 格要填 ${set.cells.length} 個不同的數，候選合起來是 ${digits(set.mask)}，共 ${popcount(set.mask)} 種；所以最多只有 ${count} 種候選可以不用。交集也在${house}，不能再用這組已用的數，因此交集從 ${digits(part)} 最多只能選 ${count} 個。`;
   return {
-    observeTitle: "先看橫列或直行與九宮格交會的幾格",
+    observeTitle: `觀察${lineName}與${boxName}的交會格和兩側的候選數`,
     observe: [
       `${labels(center.cells)} 同時在${lineName}和${boxName}。這 ${center.cells.length} 格的候選合起來是 ${digits(center.mask)}。`,
       `${lineName}的另一組：${groupFact(rowSet)}`,
@@ -240,7 +245,7 @@ function teachSueDeCoq(center, rowSet, boxSet, line, box, masks, lineDigits, out
           ? `剩下的 ${digits(leftover)} 只出現在交集，不在這兩組裡。`
           : "交集沒有其他候選。"),
     ],
-    reasonTitle: "兩邊各留多少可能，交集就必須全部用上",
+    reasonTitle: "兩組各自剩下的數字剛好填滿交集",
     reasoning: [
       `1. ${limitFact(rowSet, rowPart, rowCount, lineName)}`,
       `2. ${limitFact(boxSet, boxPart, boxCount, boxName)}`,

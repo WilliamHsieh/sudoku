@@ -252,7 +252,7 @@ describe("concrete advanced-chain teaching", () => {
         "reasoning",
         "conclusion",
       ]);
-      expect(lesson.observeTitle).toMatch(/^先/);
+      expect(lesson.observeTitle).toMatch(/強弱|雙候選|群組/);
       expect(lesson.observeTitle).not.toMatch(/r[1-9]c[1-9]/);
       expect(lesson.observe.length).toBeGreaterThanOrEqual(2);
       expect(lesson.observe.length).toBeLessThanOrEqual(5);
@@ -269,7 +269,7 @@ describe("concrete advanced-chain teaching", () => {
         expect(paragraph.length).toBeLessThan(180);
       }
       expect(step.reason).toBe(paragraphs.join("\n\n"));
-      expect(step.reason).not.toMatch(/＝|－|↔|甲色|乙色|為真|為假|看見|可見|強連結|弱連結/);
+      expect(step.reason).not.toMatch(/＝|－|↔|甲色|乙色|為真|為假|看見|可見/);
       expect(lesson.conclusion.join(" ")).toContain(`r${rowOf(cell) + 1}c${colOf(cell) + 1}`);
     });
 

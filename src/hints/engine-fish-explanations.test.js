@@ -5,7 +5,6 @@ import { findHint, findStep } from "./engine.js";
 import { newGame } from "../game/game.js";
 import { legalMasks, verifyStep } from "./proof-verifier.js";
 import { fishCases } from "./fixtures/finned-fish-cases.js";
-import { firstObservation } from "./engine-observations.js";
 
 const ids = [
   ["x-wing", 2],
@@ -38,18 +37,23 @@ describe("fish explanations", () => {
           const baseList = `第 ${bases.map((b) => b + 1).join("、")} ${baseName}`;
           const coverList = `第 ${covers.map((c) => c + 1).join("、")} ${coverName}`;
           expect(reason).not.toMatch(/來源線|覆蓋線|若鰭成立|若鰭全部不成立/);
-          expect(reason).toContain(`${baseList}都還沒填入 7`);
-          expect(reason).toContain(`每個${baseName}都必須有一個 7`);
-          expect(reason).toContain(`只剩魚形本體的位置，全部位於${coverList}`);
-          expect(reason).toContain(`同一${coverName}不能有兩個 7`);
-          expect(reason).toContain(`${n} 個 7 必須分別占用這 ${n} 個${coverName}`);
-          expect(reason).toContain(`這些${coverName}中的 7 都在${baseList}內`);
-          for (const { cell, digit } of step.eliminations) {
-            expect(reason).toContain(coord(cell));
-            expect(digit).toBe(7);
-          }
-          expect(reason).toContain("可刪除候選數 7");
-          if (finCount) {
+          if (!finCount) {
+            expect(reason).toContain(`${baseList}各需一個 7`);
+            expect(reason).toContain(`同一${coverName}不能重複`);
+            expect(reason).toContain(`必須分別占住${coverList}`);
+            expect(step.teaching.conclusion).toEqual([`刪除${coverList}上其餘格的候選數 7。`]);
+          } else {
+            expect(reason).toContain(`${baseList}都還沒填入 7`);
+            expect(reason).toContain(`每個${baseName}都必須有一個 7`);
+            expect(reason).toContain(`可能位置全部位於${coverList}`);
+            expect(reason).toContain(`同一${coverName}不能有兩個 7`);
+            expect(reason).toContain(`${n} 個 7 必須分別占用這 ${n} 個${coverName}`);
+            expect(reason).toContain(`這些${coverName}中的 7 都在${baseList}內`);
+            for (const { cell, digit } of step.eliminations) {
+              expect(reason).toContain(coord(cell));
+              expect(digit).toBe(7);
+            }
+            expect(reason).toContain("可刪除候選數 7");
             expect(reason).toContain(
               finCount === 1
                 ? `若 ${coord(fins[0])} 填入 7`
@@ -67,7 +71,10 @@ describe("fish explanations", () => {
             );
             expect(step.eliminations.map((e) => e.cell)).toEqual([at(1, 0), at(2, 0)]);
           }
-          const observation = firstObservation(step, Array(81).fill(0), masks);
+          const observation = {
+            title: step.teaching.observeTitle,
+            description: step.teaching.observe,
+          };
           expect(observation.description.join("")).not.toMatch(/若|必須|刪除|不能/);
           for (const cell of step.premiseCells)
             expect(observation.description.join("")).toContain(coord(cell));
