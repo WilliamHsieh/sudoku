@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import { findHint, findStep } from "./engine.js";
 import { ADVANCED_TECHNIQUES } from "./engine-advanced.js";
 import { legalMasks } from "./proof-verifier.js";
+import { coordinate } from "../game/board.js";
 import { newGame } from "../game/game.js";
 import corpus from "./fixtures/phase-three-corpus.json";
 import medusaExample from "./fixtures/phase-three-medusa-explanation.json";
 import { assertOracleStep, validateCorpusFixture } from "./phase-three-oracle.mjs";
-
-const coordinate = (cell) => `r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}`;
 
 describe("advanced hints teach the board facts before the deduction", () => {
   it("independently validates the genuine first-Medusa phone example", () => {

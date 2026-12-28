@@ -1,5 +1,6 @@
 import { clickHintBody, expectHintStage } from "./hint-story.js";
 import { test, expect } from "@playwright/test";
+import { coordinate } from "../src/game/board.js";
 import { findStep } from "../src/hints/engine.js";
 import { pencil } from "./helpers.js";
 import { openPhaseThreeCase, phaseThreeCases } from "./phase-three-cases.js";
@@ -67,9 +68,7 @@ for (const example of phaseThreeCases) {
       await expectHintStage(panel, 3);
       await expect(paragraphs).toHaveText(step.teaching.conclusion);
       await expect(panel.locator(".hint-effect")).toHaveText(
-        step.eliminations
-          .map((e) => `r${Math.floor(e.cell / 9) + 1}c${(e.cell % 9) + 1} 刪除 ${e.digit}`)
-          .join("；")
+        step.eliminations.map((e) => `${coordinate(e.cell)} 刪除 ${e.digit}`).join("；")
       );
       for (const effect of step.eliminations)
         await expect(pencil(page, effect.cell, effect.digit)).toHaveClass(/hint-elimination/);

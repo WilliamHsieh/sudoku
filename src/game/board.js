@@ -6,6 +6,8 @@ export const rowOf = (i) => Math.floor(i / 9);
 export const colOf = (i) => i % 9;
 /** @param {number} i */
 export const boxOf = (i) => Math.floor(rowOf(i) / 3) * 3 + Math.floor(colOf(i) / 3);
+/** @param {number} cell */
+export const coordinate = (cell) => `r${rowOf(cell) + 1}c${colOf(cell) + 1}`;
 
 /**
  * For each cell, the 20 other cells sharing its row, column or box.

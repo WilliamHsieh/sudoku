@@ -2,7 +2,16 @@
 // Definitions: https://www.sudokuwiki.org/Rectangle_Elimination,
 // https://www.sudokuwiki.org/WXYZ_Wing and
 // https://www.sudokuwiki.org/Aligned_Pair_Exclusion.
-import { PEERS, bit, maskDigits, popcount, rowOf, colOf, boxOf } from "../game/board.js";
+import {
+  PEERS,
+  bit,
+  maskDigits,
+  popcount,
+  rowOf,
+  colOf,
+  boxOf,
+  coordinate,
+} from "../game/board.js";
 import { PATTERN_UNITS } from "./engine-patterns.js";
 
 export const ADVANCED_PATTERN_TECHNIQUES = Object.freeze([
@@ -12,7 +21,7 @@ export const ADVANCED_PATTERN_TECHNIQUES = Object.freeze([
 ]);
 const cells = Array.from({ length: 81 }, (_, i) => i);
 const sees = (a, b) => PEERS[a].includes(b);
-const label = (c) => `r${rowOf(c) + 1}c${colOf(c) + 1}`;
+const label = coordinate;
 const labels = (cs) => cs.map(label).join("、");
 const digits = (mask) => maskDigits(mask).join("、");
 const cellOptions = (cs, masks) => cs.map((c) => `${label(c)} 可填 ${digits(masks[c])}`).join("；");

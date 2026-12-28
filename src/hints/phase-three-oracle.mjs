@@ -1,5 +1,7 @@
 // Test/benchmark-only independent exact-cover oracle. Never imported by production.
 // This is Algorithm X with dancing links, not the production MRV Sudoku solver.
+import { coordinate } from "../game/board.js";
+
 const ALL = 1022;
 const bit = (digit) => 1 << digit;
 
@@ -159,9 +161,7 @@ export function assertOracleStep(values, masks, step) {
       const counterexample = exactCover(values, alternate);
       nodes += counterexample.nodes;
       if (counterexample.solutions.length)
-        throw new Error(
-          `Oracle: unsound ${kind} r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}=${digit}`
-        );
+        throw new Error(`Oracle: unsound ${kind} ${coordinate(cell)}=${digit}`);
     }
   }
   return { nodes, effects: seen.size };

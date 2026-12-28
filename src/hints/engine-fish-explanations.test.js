@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_DIGITS, bit } from "../game/board.js";
+import { ALL_DIGITS, bit, coordinate as coord } from "../game/board.js";
 import { detectPattern } from "./engine-patterns.js";
 import { findHint, findStep } from "./engine.js";
 import { newGame } from "../game/game.js";
@@ -13,8 +13,6 @@ const ids = [
   ["finned-x-wing", 2],
   ["finned-swordfish", 3],
 ];
-const coord = (cell) => `r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}`;
-
 describe("fish explanations", () => {
   for (const [id, size] of ids)
     for (const transposed of [false, true])

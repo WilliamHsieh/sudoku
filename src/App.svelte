@@ -37,6 +37,7 @@
   import { get } from "svelte/store";
   import { done, timer } from "./store";
   import { game } from "./game/game.svelte.js";
+  import { coordinate } from "./game/board.js";
 
   import { ring } from "./ring.js";
   import { padUi } from "./pad-ui.svelte.js";
@@ -699,9 +700,7 @@
       message = `Filled ${n} cells · ${result.skipped.length} skipped, they need the same digit.`;
     else if (!n) message = "No cells with a single candidate.";
     else if (n <= 4)
-      message +=
-        " " +
-        result.placed.map(({ i, d }) => `r${Math.floor(i / 9) + 1}c${(i % 9) + 1} ${d}`).join(", ");
+      message += " " + result.placed.map(({ i, d }) => `${coordinate(i)} ${d}`).join(", ");
     padUi.announcement = message;
     padUi.commitId++;
     if (!n && !result.skipped.length) showToast("No single candidates right now", false, 1800);

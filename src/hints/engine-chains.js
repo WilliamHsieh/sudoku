@@ -1,7 +1,16 @@
 import { lesson, unitName } from "./engine-observations.js";
 // Clean-room bounded patterns. Deductions are relative to the supplied candidate
 // model: player-owned Auto candidates or board-certified Tidy candidates.
-import { PEERS, bit, maskDigits, popcount, rowOf, colOf, boxOf } from "../game/board.js";
+import {
+  PEERS,
+  bit,
+  maskDigits,
+  popcount,
+  rowOf,
+  colOf,
+  boxOf,
+  coordinate,
+} from "../game/board.js";
 
 export const CHAIN_TECHNIQUES = Object.freeze([
   "chute-remote-pair",
@@ -15,7 +24,7 @@ const units = [rowOf, colOf, boxOf].flatMap((f) =>
   Array.from({ length: 9 }, (_, i) => cells.filter((c) => f(c) === i))
 );
 const sees = (a, b) => PEERS[a].includes(b);
-const label = (c) => `r${rowOf(c) + 1}c${colOf(c) + 1}`;
+const label = coordinate;
 const labels = (cs) => cs.map(label).join("、");
 const result = (techniqueId, premiseCells, eliminations, teaching) => ({
   techniqueId,
