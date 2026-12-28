@@ -17,7 +17,8 @@
     "check": "svelte-check --tsconfig ./jsconfig.json",
     "format": "prettier --write .",
     "lint:focus-styles": "node scripts/check-focus-styles.js",
-    "lint": "npm run lint:focus-styles && eslint .",
+    "lint:coordinates": "node scripts/check-coordinates.js",
+    "lint": "npm run lint:focus-styles && npm run lint:coordinates && eslint .",
     "test:upgrade": "playwright test --config playwright.upgrade.config.js"
   },
   "devDependencies": {

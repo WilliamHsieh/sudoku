@@ -4,6 +4,7 @@ import {
   rowOf,
   colOf,
   boxOf,
+  coordinate,
   bit,
   maskDigits,
   digitsMask,
@@ -19,6 +20,12 @@ describe("board geometry", () => {
     expect([rowOf(40), colOf(40), boxOf(40)]).toEqual([4, 4, 4]);
     expect([rowOf(75), colOf(75), boxOf(75)]).toEqual([8, 3, 7]);
     expect([rowOf(80), colOf(80), boxOf(80)]).toEqual([8, 8, 8]);
+  });
+
+  it("formats cells as 1-based rNcN coordinates", () => {
+    expect(coordinate(0)).toBe("r1c1");
+    expect(coordinate(40)).toBe("r5c5");
+    expect(coordinate(80)).toBe("r9c9");
   });
 
   it("every cell has 20 distinct peers, symmetric, never itself", () => {

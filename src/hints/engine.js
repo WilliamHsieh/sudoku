@@ -10,7 +10,7 @@ import {
   hasCompletion,
 } from "./proof-verifier.js";
 import { candidates } from "../game/game.js";
-import { maskDigits } from "../game/board.js";
+import { maskDigits, coordinate } from "../game/board.js";
 /** Product order is explicit; detector implementation order/rating is not teaching order. */
 export const TECHNIQUES = [
   "full-house",
@@ -68,8 +68,6 @@ export function engineCandidates(state) {
   const masks = trusted.map((mask, cell) => mask | (legal[cell] & visible[cell]));
   return { values, masks };
 }
-/** @param {number} cell */
-const coordinate = (cell) => `r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}`;
 export const techniqueNames = {
   "full-house": "Full House（最後空格）",
   "naked-single": "Naked Single（顯性單數）",

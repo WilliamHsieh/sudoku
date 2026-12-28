@@ -11,7 +11,16 @@
 // (rules 1-5). Cell-emptied-by-colour rule 6 is not implemented.
 // Each alternating/XY search examines at most 40,000 extensions per call;
 // exhausting a bound returns no hint, never an unproved deduction.
-import { PEERS, bit, maskDigits, popcount, rowOf, colOf, boxOf } from "../game/board.js";
+import {
+  PEERS,
+  bit,
+  maskDigits,
+  popcount,
+  rowOf,
+  colOf,
+  boxOf,
+  coordinate,
+} from "../game/board.js";
 
 export const CHAIN_TECHNIQUES = Object.freeze([
   "x-cycles",
@@ -26,7 +35,7 @@ const units = [rowOf, colOf, boxOf].flatMap((f) =>
   Array.from({ length: 9 }, (_, i) => cells.filter((c) => f(c) === i))
 );
 const sees = (a, b) => PEERS[a].includes(b);
-const label = (c) => `r${rowOf(c) + 1}c${colOf(c) + 1}`;
+const label = coordinate;
 const nodeYes = (node) =>
   node.cells.length === 1
     ? `${label(node.cells[0])} 填 ${node.digit}`

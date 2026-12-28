@@ -1,6 +1,7 @@
 <script>
   import { tick } from "svelte";
   import { moveFocus } from "../lib/focus.js";
+  import { coordinate } from "../game/board.js";
   import { supplementalCoordinates, tokenizeCoordinates } from "./coordinate-text.js";
   import { conclusionRationale } from "./conclusion.js";
   import { createHintStoryGesture } from "./story-navigation.js";
@@ -44,7 +45,7 @@
       ? "這一步的結果已經在盤面上，請繼續解題。"
       : session.hint?.placements.length
         ? session.hint.placements
-            .map((p) => `已在 r${Math.floor(p.cell / 9) + 1}c${(p.cell % 9) + 1} 填入 ${p.digit}。`)
+            .map((p) => `已在 ${coordinate(p.cell)} 填入 ${p.digit}。`)
             .join("")
         : `已刪除 ${session.hint?.eliminations.length ?? 0} 個候選數。請繼續觀察刪除後的盤面。`
   );

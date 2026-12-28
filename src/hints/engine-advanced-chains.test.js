@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_DIGITS, bit, digitsMask, rowOf, colOf, boxOf } from "../game/board.js";
+import { ALL_DIGITS, bit, digitsMask, rowOf, colOf, boxOf, coordinate } from "../game/board.js";
 import { CHAIN_TECHNIQUES, detectAdvancedChain } from "./engine-advanced-chains.js";
 import { assertOracleStep, exactCover } from "./phase-three-oracle.mjs";
 import corpus from "./fixtures/phase-three-corpus.json";
@@ -270,7 +270,7 @@ describe("concrete advanced-chain teaching", () => {
       }
       expect(step.reason).toBe(paragraphs.join("\n\n"));
       expect(step.reason).not.toMatch(/＝|－|↔|甲色|乙色|為真|為假|看見|可見/);
-      expect(lesson.conclusion.join(" ")).toContain(`r${rowOf(cell) + 1}c${colOf(cell) + 1}`);
+      expect(lesson.conclusion.join(" ")).toContain(coordinate(cell));
     });
 
   it("XY-Chain spells out each concrete choice and each connecting house", () => {

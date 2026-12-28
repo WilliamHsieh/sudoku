@@ -13,6 +13,7 @@ import {
   rowOf,
   colOf,
   boxOf,
+  coordinate,
 } from "../game/board.js";
 
 export const ALS_TECHNIQUES = Object.freeze([
@@ -29,7 +30,7 @@ const peerBits = PEERS.map((ps) => ps.reduce((out, c) => out | cellBits[c], 0n))
 const houses = [rowOf, colOf, boxOf].flatMap((f) =>
   Array.from({ length: 9 }, (_, i) => cells.filter((c) => f(c) === i))
 );
-const label = (c) => `r${rowOf(c) + 1}c${colOf(c) + 1}`;
+const label = coordinate;
 const labels = (cs) => cs.map(label).join("、");
 const digits = (mask) => maskDigits(mask).join("、");
 /** @typedef {{observeTitle:string,observe:string[],reasonTitle:string,reasoning:string[],conclusion:string[]}} Teaching */

@@ -1,7 +1,5 @@
-import { rowOf, colOf, boxOf } from "../game/board.js";
+import { rowOf, colOf, boxOf, coordinate } from "../game/board.js";
 
-/** @param {number} cell */
-export const coordinate = (cell) => `r${rowOf(cell) + 1}c${colOf(cell) + 1}`;
 /** @param {readonly number[]} cells */
 export function unitName(cells) {
   for (const { position, name } of [

@@ -1,3 +1,5 @@
+import { coordinate } from "../game/board.js";
+
 /**
  * @typedef {{type: "text", text: string} | {type: "coordinate", text: string, cell: number}} CoordinateTextToken
  */
@@ -43,7 +45,5 @@ export function supplementalCoordinates(stage, effect = "") {
     )
   );
   const missing = [...new Set(stage.coordinates)].filter((cell) => !mentioned.has(cell));
-  return missing.length
-    ? `另請查看 ${missing.map((cell) => `r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}`).join("、")}。`
-    : "";
+  return missing.length ? `另請查看 ${missing.map(coordinate).join("、")}。` : "";
 }

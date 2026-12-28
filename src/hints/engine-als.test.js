@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_DIGITS, bit, digitsMask } from "../game/board.js";
+import { ALL_DIGITS, bit, digitsMask, coordinate } from "../game/board.js";
 import { ALS_TECHNIQUES, detectALS } from "./engine-als.js";
 import { hasCompletion, verifyStep } from "./proof-verifier.js";
 
@@ -89,13 +89,9 @@ describe("clean-room bounded ALS patterns", () => {
       );
       expect(hint.reason).not.toMatch(/近鎖定|受限|RCC|主幹|花瓣|位置類別|null|undefined/);
       for (const cell of hint.premiseCells)
-        expect(teaching.observe.join(" ")).toContain(
-          `r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}`
-        );
+        expect(teaching.observe.join(" ")).toContain(coordinate(cell));
       for (const { cell, digit } of hint.eliminations) {
-        expect(teaching.conclusion.join(" ")).toContain(
-          `r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}`
-        );
+        expect(teaching.conclusion.join(" ")).toContain(coordinate(cell));
         expect(teaching.conclusion.join(" ")).toContain(`填 ${digit}`);
       }
     });

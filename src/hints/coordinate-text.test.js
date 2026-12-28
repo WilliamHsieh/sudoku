@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { coordinate } from "../game/board.js";
 import { tokenizeCoordinates } from "./coordinate-text.js";
 
 describe("hint coordinate text", () => {
   it("maps all 81 board references to zero-based cells", () => {
     for (let cell = 0; cell < 81; cell++) {
-      const text = `r${Math.floor(cell / 9) + 1}c${(cell % 9) + 1}`;
+      const text = coordinate(cell);
       expect(tokenizeCoordinates(text)).toEqual([{ type: "coordinate", text, cell }]);
     }
   });

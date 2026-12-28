@@ -1,6 +1,15 @@
 import { lesson, unitName, subsetLesson, lockedLesson } from "./engine-observations.js";
 // Clean-room direct Sudoku patterns. Deductions are relative to the supplied candidate model.
-import { ALL_DIGITS, bit, maskDigits, popcount, rowOf, colOf, boxOf } from "../game/board.js";
+import {
+  ALL_DIGITS,
+  bit,
+  maskDigits,
+  popcount,
+  rowOf,
+  colOf,
+  boxOf,
+  coordinate,
+} from "../game/board.js";
 
 /** @typedef {{cell:number,digit:number}} Candidate */
 /** @typedef {{techniqueId:string,premiseCells:number[],placements:Candidate[],eliminations:Candidate[],reason:string,teaching:import("./proof-verifier.js").Teaching}} Pattern */
@@ -51,7 +60,7 @@ function combinations(items, n) {
   return out;
 }
 /** @param {number[]} cells */
-const coordinates = (cells) => cells.map((c) => `r${rowOf(c) + 1}c${colOf(c) + 1}`).join("、");
+const coordinates = (cells) => cells.map(coordinate).join("、");
 /** @param {string} id @param {number[]} premises @param {Candidate[]} placements @param {Candidate[]} eliminations @param {import("./proof-verifier.js").Teaching} teaching @returns {Pattern} */
 const result = (id, premises, placements, eliminations, teaching) => ({
   techniqueId: id,
