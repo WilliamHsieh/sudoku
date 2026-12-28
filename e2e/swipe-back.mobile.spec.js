@@ -15,7 +15,7 @@ async function drag(page, { x = 5, y = 44, to = 260, cancel = false, hold = fals
   const t = chromium ? await touchDriver(page) : null;
   const target = await page.evaluateHandle(({ x, y }) => document.elementFromPoint(x, y), { x, y });
   async function send(type, clientX) {
-    if (t) return t[type](clientX, y);
+    if (t) return type === "end" ? t.lift(clientX, y) : t[type](clientX, y);
     await target.evaluate(
       (el, { type, clientX, clientY }) => {
         const e = new Event("touch" + type, { bubbles: true, cancelable: true });

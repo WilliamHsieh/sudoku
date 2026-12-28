@@ -24,6 +24,15 @@ export async function touchDriver(page, { clock = false } = {}) {
     },
 
     /**
+     * Lift after a drag. Chromium starts a fling if the contact ends while
+     * still moving; the next tap then cancels that fling and never clicks.
+     */
+    async lift(x, y, { holdMs = 100 } = {}) {
+      await wait(holdMs);
+      await send("touchEnd", x, y);
+    },
+
+    /**
      * Generate both native presses in Chromium. Separate protocol round trips
      * can exceed the 300ms press-to-press window on a loaded test machine.
      */
