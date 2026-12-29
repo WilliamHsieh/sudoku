@@ -5,7 +5,13 @@
   import { installModality } from "./lib/modality.js";
   /* global __SUDOKU_BUILD__ */
   import { installAutoUpdate, createUpdateAction, reloadForUpdate } from "./auto-update-browser.js";
-  import { paintBoard, discardPaint, beginSpaceHold, endSpaceHold } from "./paint-actions.js";
+  import {
+    paintBoard,
+    holdSurface,
+    discardPaint,
+    beginSpaceHold,
+    endSpaceHold,
+  } from "./paint-actions.js";
   import "./autofill.css";
   import {
     animateAutofill,
@@ -1228,6 +1234,10 @@
   });
 
   $effect(() => {
+    if (hints.isOpen || replayConfirm) discardPaint();
+  });
+
+  $effect(() => {
     playUi.setAuto(game.notesMode === "auto");
   });
 
@@ -1341,6 +1351,8 @@
     <div
       inert={replayConfirm}
       use:fitKeypad
+      use:holdSurface={() =>
+        !playUi.paused && !playUi.modal && !hints.isOpen && !replayConfirm && !game.journalView}
       bind:this={playViewport}
       class="play"
       class:solved-screen={solvedScreen}

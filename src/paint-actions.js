@@ -17,10 +17,12 @@ import {
   clearKeypadSelection,
   focusedDigit,
   lockTap,
+  touchCell,
 } from "./keypad-actions.js";
 import { toastBlocked, toastLockedCell } from "./keypad-copy.js";
-import { SPACE_HOLD_MS, LOCK_TICK_MS } from "./game/key-gesture.js";
+import { HOLD_MS, SPACE_HOLD_MS, LOCK_TICK_MS } from "./game/key-gesture.js";
 import { TAP_MAX_TRAVEL } from "./game/pad.js";
+import { atEdge } from "./lib/swipe-back.js";
 
 /** @type {ReturnType<typeof createStroke> | null} */
 let stroke = null;
@@ -32,6 +34,11 @@ let timers = [];
 let releaseContact = null;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let spaceTimer;
+/** @type {{ pid: number, d: number, armed: boolean } | null} */
+let anchor = null;
+/** @type {(() => void) | null} */
+let cancelAnchor = null;
+let startingAnchorPaint = false;
 
 export function engageSpaceHold() {
   if (!padUi.spaceHold) return;
@@ -122,9 +129,11 @@ export function finishPaint() {
   timers.push(setTimeout(clearPaintMarks, LOCK_TICK_MS));
 }
 
-/** Returns true only when Escape consumed a draft. */
+/** Returns true when Escape consumed a pending hold or draft. */
 export function discardPaint() {
-  if (!stroke) return false;
+  const hadAnchor = !!anchor;
+  if (!startingAnchorPaint) cancelAnchor?.();
+  if (!stroke) return hadAnchor;
   stroke = null;
   releaseContact?.();
   game.previewStroke(null);
@@ -181,7 +190,9 @@ export function paintBoard(board) {
     if (e.button > 0) return;
     const hold = padUi.hold;
     const keyboardHold = padUi.spaceHold;
-    const holding = keyboardHold || (hold && e.pointerId !== hold.pid);
+    const anchorHold =
+      anchor?.armed && e.pointerType === "touch" && e.pointerId !== anchor.pid ? anchor : null;
+    const holding = keyboardHold || anchorHold || (hold && e.pointerId !== hold.pid);
     if (!padUi.locked && !holding && !stroke) {
       clickUntil = -Infinity;
       return;
@@ -193,6 +204,7 @@ export function paintBoard(board) {
     if (
       pid !== null ||
       (!keyboardHold &&
+        !anchorHold &&
         holding &&
         !hold.painting &&
         (!padUi.gesture?.holding || hold.travel >= TAP_MAX_TRAVEL))
@@ -203,10 +215,19 @@ export function paintBoard(board) {
     const i = hit(e.clientX, e.clientY);
     if (i < 0) return;
     if (keyboardHold) engageSpaceHold();
-    if (!stroke)
-      beginPaint(keyboardHold?.d || (holding ? hold.d : padUi.locked), holding ? "hold" : "lock");
+    if (!stroke) {
+      startingAnchorPaint = !!anchorHold;
+      try {
+        beginPaint(
+          keyboardHold?.d || anchorHold?.d || (holding ? hold.d : padUi.locked),
+          holding ? "hold" : "lock"
+        );
+      } finally {
+        startingAnchorPaint = false;
+      }
+    }
     if (keyboardHold) keyboardHold.painting = true;
-    else if (holding) hold.painting = true;
+    else if (holding && !anchorHold) hold.painting = true;
     pid = e.pointerId;
     board.setPointerCapture(pid);
     track(e.clientX, e.clientY);
@@ -275,6 +296,152 @@ export function paintBoard(board) {
       board.removeEventListener("lostpointercapture", cancel);
       board.removeEventListener("click", click, true);
       window.removeEventListener("pointerup", endContact);
+      window.removeEventListener("blur", blur);
+      document.removeEventListener("visibilitychange", visibility);
+    },
+  };
+}
+
+/** Recognize an off-key touch hold without claiming native scrolling before the dwell.
+ * @param {HTMLElement} surface
+ * @param {() => boolean} enabled */
+export function holdSurface(surface, enabled) {
+  /** @type {{ pid: number, d: number, armed: boolean, x: number, y: number, i: number, time: number, timer: ReturnType<typeof setTimeout> } | null} */
+  let current = null;
+  let clickUntil = -Infinity;
+  const blocked = new Set();
+  function clear() {
+    if (!current) return;
+    clearTimeout(current.timer);
+    current = null;
+    anchor = null;
+    padUi.anchorDigit = 0;
+  }
+  cancelAnchor = clear;
+  /** @param {PointerEvent} e */
+  function down(e) {
+    if (e.pointerType !== "touch") return;
+    if (current) {
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      if (current.armed && target?.closest(".board > .cell")) return;
+      if (target?.closest("button, a, input, select, textarea, dialog, [role=menu]")) {
+        discardPaint();
+        return;
+      }
+      blocked.add(e.pointerId);
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (!enabled() || game.solved || padUi.locked || padUi.hold || padUi.spaceHold || stroke)
+      return;
+    const d = focusedDigit();
+    if (!d) return;
+    const target = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = target?.closest(".board > .cell");
+    if (cell && !surface.contains(cell)) return;
+    if (
+      !cell &&
+      (!target || !["play", "board-slot", "board-wrap"].some((c) => target.classList.contains(c)))
+    )
+      return;
+    if (!cell && atEdge(e.clientX, innerWidth)) return;
+    const time = performance.now();
+    const i = cell ? Number(cell.getAttribute("data-i")) : -1;
+    const next = {
+      pid: e.pointerId,
+      d,
+      armed: false,
+      x: e.clientX,
+      y: e.clientY,
+      i,
+      time,
+      timer: setTimeout(() => {
+        if (current !== next) return;
+        next.armed = true;
+        padUi.anchorDigit = d;
+        padUi.lastTap = { i: -1, t: -Infinity, hl: 0 };
+        startingAnchorPaint = true;
+        try {
+          clearKeypadSelection();
+        } finally {
+          startingAnchorPaint = false;
+        }
+      }, HOLD_MS),
+    };
+    current = next;
+    anchor = next;
+    e.stopPropagation();
+    if (cell) {
+      e.preventDefault();
+      clickUntil = performance.now() + 700;
+    }
+  }
+  /** @param {PointerEvent} e */
+  function move(e) {
+    if (!current || e.pointerId !== current.pid || current.armed) return;
+    if (Math.hypot(e.clientX - current.x, e.clientY - current.y) >= TAP_MAX_TRAVEL) {
+      const { i, time, d } = current;
+      clear();
+      if (i >= 0) touchCell(i, time, d);
+    }
+  }
+  /** @param {PointerEvent} e */
+  function up(e) {
+    if (blocked.delete(e.pointerId)) return;
+    if (!current || current.pid !== e.pointerId) return;
+    const { armed, i, time, d } = current;
+    clear();
+    if (armed) finishPaint();
+    else if (i >= 0) touchCell(i, time, d);
+    clickUntil = performance.now() + 700;
+  }
+  /** @param {PointerEvent} e */
+  function cancel(e) {
+    blocked.delete(e.pointerId);
+    if (current?.pid === e.pointerId) discardPaint();
+  }
+  /** @param {TouchEvent} e */
+  function touchMove(e) {
+    if (current?.armed && e.cancelable) e.preventDefault();
+  }
+  /** @param {MouseEvent} e */
+  function click(e) {
+    if (
+      performance.now() < clickUntil &&
+      e.target instanceof Element &&
+      e.target.closest(".board")
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+  function blur() {
+    discardPaint();
+  }
+  function visibility() {
+    if (document.hidden) blur();
+  }
+  surface.addEventListener("pointerdown", down, true);
+  surface.addEventListener("touchmove", touchMove, { passive: false });
+  surface.addEventListener("click", click, true);
+  window.addEventListener("pointermove", move, true);
+  window.addEventListener("pointerup", up, true);
+  window.addEventListener("pointercancel", cancel, true);
+  window.addEventListener("lostpointercapture", cancel, true);
+  window.addEventListener("blur", blur);
+  document.addEventListener("visibilitychange", visibility);
+  return {
+    destroy() {
+      discardPaint();
+      cancelAnchor = null;
+      surface.removeEventListener("pointerdown", down, true);
+      surface.removeEventListener("touchmove", touchMove);
+      surface.removeEventListener("click", click, true);
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", cancel, true);
+      window.removeEventListener("lostpointercapture", cancel, true);
       window.removeEventListener("blur", blur);
       document.removeEventListener("visibilitychange", visibility);
     },

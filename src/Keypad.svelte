@@ -664,11 +664,12 @@
     aria-label="Number keypad"
     data-shown={highlight}
     data-locked={padUi.locked || 0}
-    data-held={padUi.spaceHold?.engaged ? padUi.spaceHold.d : 0}
+    data-held={padUi.anchorDigit || (padUi.spaceHold?.engaged ? padUi.spaceHold.d : 0)}
     oncontextmenu={(e) => e.preventDefault()}
   >
     {#each DIGITS as d (d)}
-      {@const spaceHolding = padUi.spaceHold?.d === d && padUi.spaceHold.engaged}
+      {@const spaceHolding =
+        (padUi.spaceHold?.d === d && padUi.spaceHold.engaged) || padUi.anchorDigit === d}
       <button
         type="button"
         class="key"
