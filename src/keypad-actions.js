@@ -15,6 +15,7 @@ import {
 import { game } from "./game/game.svelte.js";
 import { padUi } from "./pad-ui.svelte.js";
 import { releaseShiftHover } from "./shift-hover.svelte.js";
+import { nextDoubleTap } from "./game/pad.js";
 import { HIDE_MS, TOAST_MS } from "./game/key-gesture.js";
 import { TOAST_GIVEN, TOAST_NO_CELL } from "./keypad-copy.js";
 
@@ -71,6 +72,15 @@ export function finishDigitTap(tap) {
   setLastKeyPress({ d: tap.d, t: tap.t, cell: tap.cell });
   if (tap.hide) scheduleHide(tap.d);
   else if (tap.switched) clearKeypadSelection();
+}
+
+/** Apply a board tap using its original press time and highlighted digit. */
+export function touchCell(i, time, highlighted) {
+  const step = nextDoubleTap(padUi.lastTap, i, time, highlighted);
+  padUi.lastTap = step.next;
+  game.select(i);
+  if (step.isDouble) game.fillLone(i, step.highlighted);
+  revealCellDigit(i);
 }
 
 /**

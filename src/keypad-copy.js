@@ -20,6 +20,10 @@ export const COACH_ROWS = [
   { label: "Tap", body: "Highlights this digit and its candidates" },
   { label: "Double-tap", body: "Fills the selected cell" },
   { label: "Swipe down", body: "Locks it; tap or slide across empty cells to toggle candidates" },
+  {
+    label: "Hold",
+    body: "Hold the board or open space, then mark cells with another finger",
+  },
 ];
 
 export const DESKTOP_COACH_ROWS = [

@@ -5,10 +5,15 @@
   import PencilBox from "./PencilBox.svelte";
   import { game } from "./game/game.svelte.js";
   import { padUi } from "./pad-ui.svelte.js";
-  import { nextDoubleTap } from "./game/pad.js";
   import { maskDigits } from "./game/board.js";
   import { getShiftHover } from "./shift-hover.svelte.js";
-  import { eraseCell, focusedDigit, lockTap, revealCellDigit } from "./keypad-actions.js";
+  import {
+    eraseCell,
+    focusedDigit,
+    lockTap,
+    revealCellDigit,
+    touchCell,
+  } from "./keypad-actions.js";
 
   /** Touch pointerdowns also synthesize a click; ignore that click.
    * -Infinity so a mouse click in the first 700ms of the page is not swallowed. */
@@ -100,12 +105,7 @@
     if (e.pointerType === "mouse" || (e.button !== undefined && e.button > 0)) return;
     touchAt = performance.now();
     e.preventDefault();
-    const highlighted = focusedDigit();
-    const step = nextDoubleTap(padUi.lastTap, cell_id, performance.now(), highlighted);
-    padUi.lastTap = step.next;
-    game.select(cell_id);
-    if (step.isDouble) game.fillLone(cell_id, step.highlighted);
-    revealCellDigit(cell_id);
+    touchCell(cell_id, performance.now(), focusedDigit());
   }
 </script>
 

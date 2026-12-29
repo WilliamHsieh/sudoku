@@ -68,6 +68,7 @@ describe("other keypad copy", () => {
         label: "Swipe down",
         body: "Locks it; tap or slide across empty cells to toggle candidates",
       },
+      { label: "Hold", body: "Hold the board or open space, then mark cells with another finger" },
     ]);
     expect(toastLockedCell(5)).toBe("5 locked — tap an empty cell");
     expect(toastBlocked(5)).toBe("Can't place 5 — already in row, column or box");
