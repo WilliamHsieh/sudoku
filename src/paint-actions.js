@@ -254,8 +254,15 @@ export function paintBoard(board) {
   const visibility = () => {
     if (document.hidden) blur();
   };
+  /** @param {TouchEvent} e */
+  function preventPaintFling(e) {
+    // Chromium can start a fling from an uncancelled touchmove even though
+    // paint uses pointer capture. The fling then consumes the next tap.
+    if (pid !== null && e.cancelable) e.preventDefault();
+  }
   board.addEventListener("pointerdown", down, true);
   board.addEventListener("pointermove", move);
+  board.addEventListener("touchmove", preventPaintFling, { passive: false });
   board.addEventListener("pointerup", up);
   board.addEventListener("pointercancel", cancel);
   board.addEventListener("lostpointercapture", cancel);
@@ -270,6 +277,7 @@ export function paintBoard(board) {
       releaseContact = null;
       board.removeEventListener("pointerdown", down, true);
       board.removeEventListener("pointermove", move);
+      board.removeEventListener("touchmove", preventPaintFling);
       board.removeEventListener("pointerup", up);
       board.removeEventListener("pointercancel", cancel);
       board.removeEventListener("lostpointercapture", cancel);
