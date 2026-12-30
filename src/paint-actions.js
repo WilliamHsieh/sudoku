@@ -133,8 +133,11 @@ export function discardPaint() {
   return true;
 }
 
-/** A board-level Svelte action: capture pointers, hit-test whole cells. @param {HTMLElement} board */
-export function paintBoard(board) {
+/**
+ * @param {HTMLElement} board
+ * @param {boolean} narrow
+ */
+export function paintBoard(board, narrow) {
   /** @type {number | null} */
   let pid = null;
   /** @type {{ x: number, y: number } | null} */
@@ -260,9 +263,15 @@ export function paintBoard(board) {
     // paint uses pointer capture. The fling then consumes the next tap.
     if (pid !== null && e.cancelable) e.preventDefault();
   }
+  /** @param {boolean} narrow */
+  function update(narrow) {
+    // The wide layout leaves native pan and pinch available to the browser.
+    if (narrow) board.addEventListener("touchmove", preventPaintFling, { passive: false });
+    else board.removeEventListener("touchmove", preventPaintFling);
+  }
+  update(narrow);
   board.addEventListener("pointerdown", down, true);
   board.addEventListener("pointermove", move);
-  board.addEventListener("touchmove", preventPaintFling, { passive: false });
   board.addEventListener("pointerup", up);
   board.addEventListener("pointercancel", cancel);
   board.addEventListener("lostpointercapture", cancel);
@@ -271,6 +280,7 @@ export function paintBoard(board) {
   window.addEventListener("blur", blur);
   document.addEventListener("visibilitychange", visibility);
   return {
+    update,
     destroy() {
       endSpaceHold(true);
       discardPaint();

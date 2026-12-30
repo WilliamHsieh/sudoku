@@ -1363,7 +1363,7 @@
       <div class="board-slot">
         <div class="board-wrap" bind:this={wrapEl}>
           <div
-            use:paintBoard
+            use:paintBoard={isNarrow}
             class="board"
             class:quiet={!isolateHint && padUi.quiet}
             class:shift-aim={!isolateHint && isShiftAim()}
