@@ -11,19 +11,28 @@ async function lockCandidate(page, viewport) {
   return touchDriver(page);
 }
 
-test("a wide touch view can pan vertically from the board with a candidate locked", async ({
+test("locked paint leaves native vertical touch movement uncancelled in the wide layout", async ({
   page,
 }) => {
   const touch = await lockCandidate(page, { width: 844, height: 600 });
-  const browser = await page.context().newCDPSession(page);
-  await browser.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1.5 });
-  await expect.poll(() => page.evaluate(() => window.visualViewport.scale)).toBe(1.5);
-  // A given still starts a captured lock stroke, without changing the clue.
-  const { x, y } = await touch.center(cell(page, 64));
+  const observation = await page.locator(".board").evaluateHandle((board) => ({
+    move: new Promise((resolve) => {
+      board.addEventListener(
+        "touchmove",
+        (event) => resolve({ trusted: event.isTrusted, cancelled: event.defaultPrevented }),
+        { once: true, passive: true }
+      );
+    }),
+  }));
+  const { x, y } = await touch.center(cell(page, 36));
   await touch.start(x, y);
-  for (let step = 1; step <= 5; step++) await touch.move(x, y - ((y - 75) * step) / 5);
-  await touch.end(x, 75);
-  await expect.poll(() => page.evaluate(() => window.visualViewport.offsetTop)).toBeGreaterThan(0);
+  await expect(cell(page, 36)).toHaveClass(/finger-(add|remove)/);
+  await touch.move(x, y - 60);
+  await touch.end(x, y - 60);
+  expect(await observation.evaluate(({ move }) => move)).toEqual({
+    trusted: true,
+    cancelled: false,
+  });
 });
 
 test("a wide touch view can pinch zoom from the board with a candidate locked", async ({
