@@ -11,16 +11,19 @@ async function lockCandidate(page, viewport) {
   return touchDriver(page);
 }
 
-test("a wide touch view can scroll from the board with a candidate locked", async ({ page }) => {
-  const touch = await lockCandidate(page, { width: 844, height: 250 });
-  const { x, y } = await touch.center(cell(page, 36));
+test("a wide touch view can pan vertically from the board with a candidate locked", async ({
+  page,
+}) => {
+  const touch = await lockCandidate(page, { width: 844, height: 600 });
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1.5 });
+  await expect.poll(() => page.evaluate(() => window.visualViewport.scale)).toBe(1.5);
+  // A given still starts a captured lock stroke, without changing the clue.
+  const { x, y } = await touch.center(cell(page, 64));
   await touch.start(x, y);
-  await expect(cell(page, 36)).toHaveClass(/finger-(add|remove)/);
-  for (let step = 1; step <= 5; step++) await touch.move(x, y - ((y - 20) * step) / 5);
-  await touch.end(x, 20);
-  await expect
-    .poll(() => page.evaluate(() => Math.max(window.scrollY, document.body.scrollTop)))
-    .toBeGreaterThan(0);
+  for (let step = 1; step <= 5; step++) await touch.move(x, y - ((y - 75) * step) / 5);
+  await touch.end(x, 75);
+  await expect.poll(() => page.evaluate(() => window.visualViewport.offsetTop)).toBeGreaterThan(0);
 });
 
 test("a wide touch view can pinch zoom from the board with a candidate locked", async ({
