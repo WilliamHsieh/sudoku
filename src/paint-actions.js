@@ -133,8 +133,11 @@ export function discardPaint() {
   return true;
 }
 
-/** A board-level Svelte action: capture pointers, hit-test whole cells. @param {HTMLElement} board */
-export function paintBoard(board) {
+/**
+ * @param {HTMLElement} board
+ * @param {boolean} narrow
+ */
+export function paintBoard(board, narrow) {
   /** @type {number | null} */
   let pid = null;
   /** @type {{ x: number, y: number } | null} */
@@ -254,6 +257,19 @@ export function paintBoard(board) {
   const visibility = () => {
     if (document.hidden) blur();
   };
+  /** @param {TouchEvent} e */
+  function preventPaintFling(e) {
+    // Chromium can start a fling from an uncancelled touchmove even though
+    // paint uses pointer capture. The fling then consumes the next tap.
+    if (pid !== null && e.cancelable) e.preventDefault();
+  }
+  /** @param {boolean} narrow */
+  function update(narrow) {
+    // The wide layout leaves native pan and pinch available to the browser.
+    if (narrow) board.addEventListener("touchmove", preventPaintFling, { passive: false });
+    else board.removeEventListener("touchmove", preventPaintFling);
+  }
+  update(narrow);
   board.addEventListener("pointerdown", down, true);
   board.addEventListener("pointermove", move);
   board.addEventListener("pointerup", up);
@@ -264,12 +280,14 @@ export function paintBoard(board) {
   window.addEventListener("blur", blur);
   document.addEventListener("visibilitychange", visibility);
   return {
+    update,
     destroy() {
       endSpaceHold(true);
       discardPaint();
       releaseContact = null;
       board.removeEventListener("pointerdown", down, true);
       board.removeEventListener("pointermove", move);
+      board.removeEventListener("touchmove", preventPaintFling);
       board.removeEventListener("pointerup", up);
       board.removeEventListener("pointercancel", cancel);
       board.removeEventListener("lostpointercapture", cancel);
